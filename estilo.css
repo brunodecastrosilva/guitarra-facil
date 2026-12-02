@@ -73,7 +73,8 @@ body.gf-interna .kf-nav{display:none}
 .gf-linha:hover{background:var(--kf-surface-2)}
 .gf-linha:focus-visible{outline:2.5px solid var(--kf-focus);outline-offset:-3px}
 .gf-linha-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.gf-linha-tx b{font-weight:700;overflow-wrap:anywhere}
+.gf-linha-tx b{font-weight:700;overflow-wrap:break-word}
+.gf-junto{white-space:nowrap}
 .gf-linha-tx small{color:var(--kf-muted);font-size:var(--kf-t-apoio)}
 .gf-linha .kf-i{flex:none;color:var(--kf-muted)}
 .gf-linha-fig{flex:none;width:44px;display:grid;place-items:center}
@@ -117,7 +118,8 @@ details.gf-secao>summary:focus-visible{outline:2.5px solid var(--kf-focus);outli
 .gf-nota text{font:700 11px var(--kf-font);fill:var(--gf-nota-tx);text-anchor:middle;pointer-events:none}
 .gf-partida circle,.gf-raiz circle{fill:var(--gf-vermelho);stroke:none}
 .gf-partida text,.gf-raiz text{fill:#fff}
-.gf-fantasma circle{fill:none;stroke:var(--gf-nota);stroke-opacity:.5;stroke-width:1.5}
+.gf-fantasma circle{fill:var(--gf-madeira);stroke:var(--gf-nota);stroke-opacity:.5;stroke-width:1.5}
+.gf-fantasma text{fill:var(--gf-nota);opacity:.7}
 .gf-nota.gf-ativa circle{fill:var(--gf-vermelho);stroke:#fff;stroke-width:3;stroke-opacity:1}
 .gf-nota.gf-ativa text{fill:#fff}
 .gf-escolhida circle{fill:var(--gf-nota);stroke:var(--gf-vermelho);stroke-width:3;stroke-opacity:1}
@@ -137,11 +139,14 @@ details.gf-secao>summary:focus-visible{outline:2.5px solid var(--kf-focus);outli
 .gf-tab-n{font:700 12px var(--kf-font-mono);fill:var(--kf-ink);text-anchor:middle}
 .gf-tab-t{font:700 10px var(--kf-font);fill:var(--gf-vermelho-tx);text-anchor:middle}
 .gf-tab-col{fill:transparent}
+.gf-tab-pm{stroke:var(--gf-vermelho-tx);stroke-width:1.2;stroke-dasharray:3 3}
 .gf-tab-ev.gf-on .gf-tab-col{fill:var(--gf-vermelho-suave)}
 .gf-tab-ev.gf-on .gf-tab-fundo{fill:var(--gf-vermelho)}
 .gf-tab-ev.gf-on .gf-tab-n{fill:#fff}
 .gf-ritmo,.gf-ritmo-o{fill:var(--kf-muted)}
 .gf-ritmo-h{stroke:var(--kf-muted);stroke-width:1.4}
+.gf-ritmo-b{stroke:var(--kf-muted);stroke-width:3}
+.gf-ritmo-f{fill:none;stroke:var(--kf-muted);stroke-width:1.6;stroke-linecap:round}
 
 /* diagrama de acorde */
 .gf-diag{display:block;width:150px;height:auto;margin:0 auto}
@@ -156,7 +161,9 @@ details.gf-secao>summary:focus-visible{outline:2.5px solid var(--kf-focus);outli
 .gf-diag-ini{font:700 12px var(--kf-font);fill:var(--kf-muted)}
 
 /* treino: contagem e andamento */
-.gf-contagem{font:900 64px/1 var(--kf-font-display);text-align:center;color:var(--gf-vermelho-tx);margin:0}
+/* a contagem aparece por cima do braço, sem empurrar a tela */
+.gf-palco{position:relative}
+.gf-contagem{position:absolute;inset:0;display:grid;place-items:center;margin:0;font:900 72px/1 var(--kf-font-display);color:#fff;background:rgba(11,11,13,.6);border-radius:inherit;pointer-events:none}
 .gf-contagem:empty{display:none}
 .gf-andamento{display:flex;align-items:center;gap:6px}
 .gf-andamento output{font:800 20px/1 var(--kf-font-display);min-width:3.2ch;text-align:center;font-variant-numeric:tabular-nums}
@@ -174,6 +181,28 @@ details.gf-secao>summary:focus-visible{outline:2.5px solid var(--kf-focus);outli
 .gf-ponteiro .gf-meio{stroke:var(--kf-ok);stroke-width:3}
 .gf-ponteiro .gf-agulha{stroke:var(--gf-vermelho);stroke-width:3.5;stroke-linecap:round;transition:transform .12s linear}
 .gf-ponteiro .gf-eixo{fill:var(--kf-ink)}
+.gf-ponteiro-t{font:600 12px var(--kf-font);fill:var(--kf-muted)}
+.gf-ponteiro.gf-parado .gf-agulha{stroke:var(--kf-line-2)}
+.gf-ponteiro.gf-certo .gf-agulha{stroke:var(--kf-ok)}
 @media (prefers-reduced-motion: reduce){.gf-ponteiro .gf-agulha{transition:none}}
 
 .gf-so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* a semana em barras (Início e Progresso) */
+.gf-semana{list-style:none;margin:0;padding:14px 12px 10px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;background:var(--kf-surface);border-radius:var(--kf-r-cartao);box-shadow:inset 0 0 0 1px var(--kf-line)}
+.gf-semana li{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.gf-semana-v{font:700 12px/1 var(--kf-font);color:var(--kf-ink);min-height:12px;font-variant-numeric:tabular-nums}
+.gf-semana-b{position:relative;width:100%;max-width:28px;height:64px;border-radius:7px;background:var(--kf-surface-2);overflow:hidden}
+.gf-semana-b i{position:absolute;left:0;right:0;bottom:0;background:var(--gf-vermelho);border-radius:7px 7px 0 0}
+.gf-semana-d{font:700 12px/1 var(--kf-font);color:var(--kf-muted)}
+.gf-semana .gf-hoje .gf-semana-d{color:var(--kf-ink)}
+.gf-semana .gf-hoje .gf-semana-b{box-shadow:inset 0 0 0 1.5px var(--kf-line-2)}
+.gf-semana .gf-futuro .gf-semana-b{opacity:.45}
+
+/* sessão de hoje: título de cada etapa e o botão de opções ao lado de cada treino */
+h3.gf-h3{font:800 var(--kf-t-cartao)/1.2 var(--kf-font-display);margin:4px 0 0;letter-spacing:.01em}
+.gf-com-acao{display:flex;align-items:stretch}
+.gf-com-acao > .gf-linha{flex:1;min-width:0}
+.gf-acao-linha{flex:none;width:48px;border:0;border-left:1px solid var(--kf-line);background:none;color:var(--kf-muted);display:grid;place-items:center;cursor:pointer}
+.gf-acao-linha:hover{background:var(--kf-surface-2);color:var(--kf-ink)}
+.gf-acao-linha:focus-visible{outline:2.5px solid var(--kf-focus);outline-offset:-3px}

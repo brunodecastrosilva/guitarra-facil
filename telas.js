@@ -8,9 +8,13 @@ const TELAS = {};
 const notacao = () => ({ cifra: DADOS.perfil().notacao === 'cifras' });
 const canhoto = () => DADOS.perfil().mao === 'canhoto';
 const afin = () => DADOS.perfil().afin;
+/* duração exata de um preparo: "1 min 30 s" (antes, "cerca de 2 min" com o relógio marcando 1:30) */
+const durPreparo = seg => { const m = Math.floor(seg / 60), r = seg % 60; return [m ? `${m} min` : '', r ? `${r} s` : ''].filter(Boolean).join(' '); };
 function subEx(ex) {
-  if (ex.tipo === 'preparo') return `Preparo · cerca de ${Math.max(1, Math.round(ex.seg / 60))} min`;
-  const partes = [CATALOGO.NIVEIS[ex.nivel], ex.familia === 'biblioteca' ? ex.autor : CATALOGO.nomeCompetencia(ex.competencia), `${ex.bpm.ini} a ${ex.bpm.meta} bpm`];
+  if (ex.tipo === 'preparo') return `Preparo · ${durPreparo(ex.seg)}`;
+  // o autor só entra nas obras em domínio público: nos riffs originais ele repetia a linha de baixo
+  const autor = ex.familia === 'biblioteca' && ex.ano ? `${ex.autor}, ${ex.ano}` : CATALOGO.nomeCompetencia(ex.competencia);
+  const partes = [CATALOGO.NIVEIS[ex.nivel], autor, `${ex.bpm.ini} a ${ex.bpm.meta}\u00a0bpm`];
   return partes.filter(Boolean).join(' · ');
 }
 function seloEx(id) {
@@ -19,11 +23,13 @@ function seloEx(id) {
   if (e.vezes) return `<span class="gf-selo">Praticado ${e.vezes > 1 ? e.vezes + ' vezes' : '1 vez'}</span>`;
   return '';
 }
+/* sequências de dedos e de casas (1-3-2-4, 5-7) não se partem no fim da linha */
+const semQuebra = t => esc(t).replace(/\d+(?:-\d+)+/g, m => `<span class="gf-junto">${m}</span>`);
 /* linha de um exercício: número e objetivo, com nível, competência e andamento embaixo */
-function linhaEx(ex, { rota, extra = '' } = {}) {
+function linhaEx(ex, { rota, extra = '', titulo } = {}) {
   const num = ex.num ? `#${ex.id}` : '';
   return `<li><button type="button" class="gf-linha" data-ir="${esc(rota || 'treino/' + ex.id)}">
-    ${num ? `<span class="gf-num">${num}</span>` : ''}<span class="gf-linha-tx"><b>${esc(ex.objetivo)}</b><small>${esc(subEx(ex))}</small>${seloEx(ex.id)}${extra}</span>${ICONE.seta}</button></li>`;
+    ${num ? `<span class="gf-num">${num}</span>` : ''}<span class="gf-linha-tx"><b>${semQuebra(titulo || ex.objetivo)}</b><small>${esc(subEx(ex))}</small>${seloEx(ex.id)}${extra}</span>${ICONE.seta}</button></li>`;
 }
 const secao = (titulo, corpo, { aberta = true, resumo = '', attrs = '' } = {}) =>
   `<details data-kf-secao class="gf-secao" ${aberta ? 'open' : ''} ${attrs}><summary><span class="gf-secao-t">${esc(titulo)}</span>${resumo ? `<small data-kf-secao-resumo>${esc(resumo)}</small>` : ''}</summary><div class="gf-pilha gf-secao-in">${corpo}</div></details>`;
@@ -33,7 +39,23 @@ const segmento = (nome, rotulo, opcoes, atual) => `<div class="gf-campo"><span c
   `<button type="button" data-seg-${nome}="${esc(v)}" aria-pressed="${String(v) === String(atual)}"${longo ? ` aria-label="${esc(longo)}" title="${esc(longo)}"` : ''}>${esc(t)}</button>`).join('')}</div></div>`;
 const escolhaHTML = (id, rotulo, opcoes, atual) => `<div class="gf-campo"><label class="kf-rotulo" for="${id}">${esc(rotulo)}</label><select id="${id}" class="kf-entrada">${opcoes.map(([v, t]) =>
   `<option value="${esc(v)}" ${String(v) === String(atual) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
-const minTxt = seg => { const m = Math.round(seg / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+const minTxt = seg => { if (seg > 0 && seg < 59.5) return `${Math.round(seg)} s`; const m = Math.round(seg / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+
+/* a semana em barras, de segunda a domingo: a altura é o tempo tocado no dia; hoje fica marcado */
+function semanaHTML() {
+  const ps = DADOS.praticas(), ini = inicioSemana(), hoje = hojeISO(), meta = DADOS.perfil().metaSemana;
+  const dias = Array.from({ length: 7 }, (x, i) => {
+    const t = ini + i * 864e5, iso = hojeISO(t);
+    return { iso, t, seg: ps.filter(q => hojeISO(q.em) === iso).reduce((a, q) => a + q.seg, 0) };
+  });
+  const teto = Math.max(...dias.map(d => d.seg), meta * 60 / 5);
+  return `<ol class="gf-semana">${dias.map(d => {
+    const nome = new Date(d.t).toLocaleDateString('pt-BR', { weekday: 'long' }), alt = d.seg ? Math.max(6, Math.round(d.seg / teto * 100)) : 0;
+    return `<li class="${d.iso === hoje ? 'gf-hoje' : ''}${d.iso > hoje ? ' gf-futuro' : ''}"><span class="gf-so-leitor">${esc(nome)}: ${d.seg ? minTxt(d.seg) : 'sem treino'}</span>
+      <span class="gf-semana-v" aria-hidden="true">${d.seg ? esc(String(Math.max(1, Math.round(d.seg / 60)))) : ''}</span>
+      <span class="gf-semana-b" aria-hidden="true"><i style="height:${alt}%"></i></span><span class="gf-semana-d" aria-hidden="true">${esc(nome[0].toUpperCase())}</span></li>`;
+  }).join('')}</ol>`;
+}
 
 /* ---------- sessão de hoje: cinco etapas dentro do tempo escolhido ---------- */
 const SESSAO = (() => {
@@ -61,7 +83,11 @@ const SESSAO = (() => {
       const p = id === 'principal' && perfil.nivel === 1 ? pool(id, perfil) : girar(pool(id, perfil), s);
       return { id, nome, itens: p.slice(0, q) };
     });
-    return { dia: hojeISO(), minutos, etapas, pos: 0, alvo: Math.round(minutos * 60 / Math.max(1, etapas.reduce((t, e) => t + e.itens.length, 0))) };
+    // o tempo dos preparos é fixo; o resto do tempo escolhido se divide entre os treinos tocados
+    // (antes a divisão contava os preparos como se repetissem, e a sessão de 20 min dava 16)
+    const ids = etapas.flatMap(e => e.itens), fixo = ids.reduce((t, id) => { const ex = CATALOGO.porId(id) || {}; return t + (ex.tipo === 'preparo' ? ex.seg : 0); }, 0);
+    const tocados = ids.filter(id => (CATALOGO.porId(id) || {}).tipo !== 'preparo').length;
+    return { dia: hojeISO(), minutos, etapas, pos: 0, alvo: Math.round(Math.max(60, minutos * 60 - fixo) / Math.max(1, tocados)) };
   }
   function atual() {
     const a = DADOS.aparelho().sessao;
@@ -98,28 +124,25 @@ TELAS.inicio = {
     const ultimo = DADOS.praticas()[0], exUlt = ultimo && DADOS.buscar(ultimo.ex);
     const favs = DADOS.favoritos().map(DADOS.buscar).filter(Boolean).slice(0, 5);
     const feitos = caminho.filter(e => DADOS.estadoEx(e.id).limpos).length;
+    const sessao = SESSAO.atual();
     return `
       <section class="gf-pilha" aria-labelledby="h-sessao">
         <h2 class="gf-h" id="h-sessao">Sessão de hoje</h2>
-        <p class="gf-apoio">Preparação, aquecimento, treino principal, aplicação e encerramento, no tempo que você tem.</p>
-        ${segmento('min', 'Tempo disponível', [[10, '10 min'], [20, '20 min'], [30, '30 min'], [45, '45 min']], minutosSessao)}
-        <button type="button" class="kf-btn kf-pri" id="ver-sessao">Ver a sessão de hoje</button>
+        <p class="gf-apoio">${sessao ? `${plural(SESSAO.fila(sessao).length, 'treino', 'treinos')} em ${minutosSessao} min, da preparação ao encerramento.` : `Preparação, aquecimento, treino principal, aplicação e encerramento, em ${minutosSessao} min. O tempo e os treinos se trocam na sessão.`}</p>
+        <button type="button" class="kf-btn kf-pri" id="ver-sessao">${sessao && sessao.pos ? 'Continuar a sessão de hoje' : 'Ver a sessão de hoje'}</button>
       </section>
       ${p.nivel === 1 && proximo ? `<section class="gf-pilha" aria-labelledby="h-prox"><h2 class="gf-h" id="h-prox">Próximo passo</h2><ul class="gf-lista">${linhaEx(proximo)}</ul></section>` : ''}
       ${exUlt ? `<section class="gf-pilha" aria-labelledby="h-cont"><h2 class="gf-h" id="h-cont">Continuar</h2><ul class="gf-lista">${linhaEx(exUlt)}</ul></section>` : ''}
       <section class="gf-pilha" aria-labelledby="h-semana">
         <h2 class="gf-h" id="h-semana">Esta semana</h2>
-        ${dados([['Tempo tocado', `${minTxt(sem.seg)} de ${p.metaSemana} min`], ['Dias com treino', `${sem.dias} de 7`], ['Dias seguidos', plural(seq, 'dia', 'dias')], ['Treinos', String(sem.treinos)], ['Saíram limpos', String(sem.limpos)]])}
-        ${sem.treinos ? '' : '<p class="gf-apoio">Ainda sem treinos nesta semana. Toque em Ver a sessão de hoje para começar.</p>'}
+        ${semanaHTML()}
+        <p class="gf-apoio">${sem.treinos ? `${minTxt(sem.seg)} de ${p.metaSemana} min · ${plural(seq, 'dia seguido', 'dias seguidos')} · ${plural(sem.limpos, 'treino limpo', 'treinos limpos')}` : `Nenhum treino nesta semana ainda. A meta é ${p.metaSemana} min.`}</p>
+        <button type="button" class="kf-btn kf-sec" data-ir="progresso">Ver o progresso</button>
       </section>
       ${favs.length ? `<section class="gf-pilha" aria-labelledby="h-fav"><h2 class="gf-h" id="h-fav">Favoritos</h2><ul class="gf-lista">${favs.map(e => linhaEx(e)).join('')}</ul></section>` : ''}
       ${secao('Caminho do iniciante', `<p class="gf-apoio">Do primeiro toque às primeiras frases, em ${caminho.length} passos. Siga na ordem ou pule para onde quiser.</p><ol class="gf-lista" id="caminho">${caminho.map(e => linhaEx(e)).join('')}</ol>`, { aberta: p.nivel === 1, resumo: `${feitos} de ${caminho.length}` })}`;
   },
   ligar(r) {
-    r.querySelectorAll('[data-seg-min]').forEach(b => b.onclick = () => {
-      DADOS.mudarAparelho({ minutosSessao: +b.dataset.segMin });
-      r.querySelectorAll('[data-seg-min]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    });
     $('#ver-sessao', r).onclick = () => {
       const m = DADOS.aparelho().minutosSessao || 20, s = SESSAO.atual();
       if (!s || s.minutos !== m) SESSAO.guardar(SESSAO.montar(m));
@@ -164,17 +187,22 @@ TELAS.treinos = {
 };
 
 /* ================= Biblioteca ================= */
-let ORIGEM_BIB = '';
+/* doze obras: duas listas com título, em vez de um filtro (o nome "Domínio público" quebrava em duas linhas no
+   segmento, e cada riff original dizia "Original do app" duas vezes) */
 TELAS.biblioteca = {
   titulo: 'Biblioteca', principal: true,
   sub: 'Obras em domínio público e riffs originais para aplicar a técnica.',
   html() {
-    const obras = BIBLIOTECA.OBRAS.filter(o => !ORIGEM_BIB || o.origem === ORIGEM_BIB).map(o => BIBLIOTECA.comoExercicio(o.id));
-    return `${segmento('origem', 'Mostrar', [['', 'Tudo'], ['dominio', 'Domínio público'], ['original', 'Riffs originais']], ORIGEM_BIB)}
-      <ul class="gf-lista">${obras.map(e => linhaEx(e, { extra: `<small>${esc(e.origem)}${e.ano ? ' · ' + e.ano : ''}</small>` })).join('')}</ul>
+    const lista = (origem, titulo, apoio) => {
+      const obras = BIBLIOTECA.OBRAS.filter(o => o.origem === origem).map(o => BIBLIOTECA.comoExercicio(o.id));
+      return `<section class="gf-pilha" aria-labelledby="h-${origem}"><h2 class="gf-h" id="h-${origem}">${titulo}</h2><p class="gf-apoio">${apoio}</p>
+        <ul class="gf-lista">${obras.map(e => linhaEx(e, { titulo: e.nome })).join('')}</ul></section>`;
+    };
+    return `${lista('dominio', 'Domínio público', 'Temas de compositores e canções tradicionais, livres para tocar.')}
+      ${lista('original', 'Riffs originais', 'Riffs criados para o app, cada um para uma técnica.')}
       ${KitFacil.ui.faixa({ tipo: 'dica', html: 'Tirou uma música de ouvido? Escreva no Estúdio, só para você.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="estudio">Abrir o Estúdio</button>' })}`;
   },
-  ligar(r) { r.querySelectorAll('[data-seg-origem]').forEach(b => b.onclick = () => { ORIGEM_BIB = b.dataset.segOrigem; APP.redesenhar(); }); },
+  ligar() {},
 };
 
 /* ================= Acordes ================= */
@@ -237,10 +265,8 @@ TELAS.progresso = {
     const aviso = KitFacil.ui.faixa({ tipo: 'info', html: 'O app registra o tempo que você toca e o que você marca como limpo. Ele não ouve nem avalia a sua execução.' });
     let corpo = '';
     if (ABA_PROG === 'semana') {
-      const sem = DADOS.semana(), ini = inicioSemana();
-      const dias = Array.from({ length: 7 }, (x, i) => { const t = ini + i * 864e5, iso = hojeISO(t); const seg = ps.filter(q => hojeISO(q.em) === iso).reduce((s, q) => s + q.seg, 0); return [new Date(t).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric' }), seg ? minTxt(seg) : '—']; });
-      corpo = `${dados([['Tempo tocado', `${minTxt(sem.seg)} de ${p.metaSemana} min`], ['Dias com treino', `${sem.dias} de 7`], ['Dias seguidos', plural(DADOS.sequencia(), 'dia', 'dias')], ['Treinos', String(sem.treinos)], ['Saíram limpos', String(sem.limpos)]])}
-        <h2 class="gf-h">Dia a dia</h2>${dados(dias)}`;
+      const sem = DADOS.semana();
+      corpo = `${semanaHTML()}${dados([['Tempo tocado', `${minTxt(sem.seg)} de ${p.metaSemana} min`], ['Dias com treino', `${sem.dias} de 7`], ['Dias seguidos', plural(DADOS.sequencia(), 'dia', 'dias')], ['Treinos', String(sem.treinos)], ['Saíram limpos', String(sem.limpos)]])}`;
     } else if (ABA_PROG === 'competencias') {
       const c = DADOS.competencias();
       corpo = `<ul class="gf-lista">${CATALOGO.COMPETENCIAS.map(([id, nome]) => {
@@ -259,8 +285,8 @@ TELAS.progresso = {
       corpo = `<div class="gf-pilha">
         ${escolhaHTML('meta-semana', 'Minutos por semana', [[30, '30 minutos'], [60, '1 hora'], [90, '1 h 30 min'], [120, '2 horas'], [180, '3 horas'], [300, '5 horas']], p.metaSemana)}
         <p class="gf-apoio">Nesta semana: ${minTxt(sem.seg)} de ${p.metaSemana} min.</p>
-        <div class="gf-campo"><label class="kf-rotulo" for="meta-mes">Meta para este mês <span class="kf-opcional">opcional</span></label><input id="meta-mes" class="kf-entrada" maxlength="120" value="${esc(p.metaMes)}" placeholder="Por exemplo: tocar a #0030 a 90 bpm"></div>
-        <div class="gf-campo"><label class="kf-rotulo" for="meta-tri">Meta para os próximos 3 meses <span class="kf-opcional">opcional</span></label><input id="meta-tri" class="kf-entrada" maxlength="120" value="${esc(p.metaTri)}" placeholder="Por exemplo: tocar Para Elisa inteira"></div>
+        <div class="gf-campo"><label class="kf-rotulo" for="meta-mes">Meta para este mês</label><input id="meta-mes" class="kf-entrada" maxlength="120" value="${esc(p.metaMes)}" placeholder="Por exemplo: tocar a #0030 a 90 bpm"></div>
+        <div class="gf-campo"><label class="kf-rotulo" for="meta-tri">Meta para os próximos 3 meses</label><input id="meta-tri" class="kf-entrada" maxlength="120" value="${esc(p.metaTri)}" placeholder="Por exemplo: tocar Para Elisa inteira"></div>
         <button type="button" class="kf-btn kf-pri" id="salvar-metas">Salvar metas</button></div>`;
     }
     return `${KitFacil.ui.abas({ itens: [['semana', 'Semana'], ['competencias', 'Competências'], ['historico', 'Histórico'], ['metas', 'Metas']], atual: ABA_PROG, rotulo: 'Partes do Progresso', dado: 'aba-prog' })}

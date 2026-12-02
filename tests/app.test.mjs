@@ -185,6 +185,14 @@ test('treino: abre no roteiro com cada parte desenhada, ouvir a parte e Começar
   assert.equal(partes, 2);
   assert.equal(await p.locator('#tela .gf-partida').count(), 2, 'a nota de partida em cada parte');
   assert.ok(await p.locator('#tela .gf-seta').count() > 0, 'setas na ordem das notas');
+  // ids únicos: cada desenho tem a sua ponta de seta
+  assert.equal(await p.evaluate(() => { const ids = [...document.querySelectorAll('#tela [id]')].map(x => x.id); return ids.length - new Set(ids).size; }), 0, 'ids repetidos');
+  // ordens embaralhadas (1-3-2-4): seta que passaria por cima de outra nota da corda não é desenhada
+  await ir(p, 'treino/0010');
+  await p.locator('[data-ouvir-parte="2"]').waitFor();
+  assert.equal(await p.locator('#tela path.gf-seta').count(), 0, 'sem setas cruzando notas');
+  await ir(p, 'treino/0004');
+  await p.locator('[data-ouvir-parte="0"]').waitFor();
   // Começar fica na barra de ações, presa no pé, no lugar da navegação
   const pe = await p.locator('#acoes [data-acao="comecar"]').boundingBox();
   assert.ok(pe && pe.y > 760, 'Começar no pé da tela');
@@ -228,16 +236,24 @@ test('treino: no fim o som para, a pessoa diz se saiu limpo e o Progresso separa
   await a.fechar();
 });
 
-test('sessão: etapas que abrem e fecham, Começar no pé e pausa entre treinos até tocar em Ver o próximo', async () => {
+test('sessão: cinco etapas à vista, a soma perto do tempo escolhido, opções de cada treino, Começar no pé e pausa entre treinos até tocar em Ver o próximo', async () => {
   const a = await abrir();
   const p = a.page;
   await p.evaluate(() => { DADOS.mudarPerfil({ voltas: 1, contagem: false }); });
-  await p.click('[data-seg-min="10"]');
   await p.click('#ver-sessao');
-  await p.locator('[data-etapa="preparo"]').waitFor();
-  assert.equal(await p.locator('details[data-kf-secao]').count(), 5);
-  await p.click('[data-etapa="principal"] summary');
-  await p.locator('[data-etapa="principal"][open] [data-trocar]').first().waitFor();
+  await p.locator('#et-preparo').waitFor();
+  await p.click('[data-seg-min-s="10"]');
+  assert.equal(await p.locator('#tela h3.gf-h3').count(), 5);
+  for (const m of [10, 20, 30, 45]) {
+    const min = await p.evaluate(m => { const s = SESSAO.montar(m); return SESSAO.duracao(s) / 60; }, m);
+    assert.ok(Math.abs(min - m) <= m * .2, `sessão de ${m} min dura ${min.toFixed(1)} min`);
+  }
+  // opções de um treino: janela com trocar e tirar, sem botão Fechar (Anexo IX, Art. 68, § 1º)
+  await p.click('[data-item="principal:0"]');
+  await p.locator('[data-kf-dialogo="item-sessao"] [data-op="trocar"]').waitFor();
+  assert.equal(await p.locator('[data-kf-dialogo="item-sessao"] [data-kf-fechar].kf-btn').count(), 0);
+  await p.keyboard.press('Escape');
+  await esperar(async () => !(await p.evaluate(() => KitFacil.dialogo.aberto())));
   // um treino curto em segundo lugar, para o teste não demorar
   const [primeiro, segundo] = await p.evaluate(() => { const s = SESSAO.atual(); s.etapas[0].itens = ['0018']; s.alvo = 1; SESSAO.guardar(s); DADOS.guardarAndamento('0018', 240); return SESSAO.fila(s); });
   assert.equal(primeiro, '0018');

@@ -3,6 +3,22 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.6.0 · 2026-12-01
+
+Revisão a fundo, tela por tela, pedida pelo Bruno. O app sai da espera.
+
+- **Desenho das partes:** nos treinos de ordem dos dedos (1-3-2-4 e parecidos), cada seta passava por cima da nota do meio e o braço virava um emaranhado que não mostrava a ordem. Agora, na corda em que uma seta cruzaria outra nota, não há seta: a ordem fica no nome da parte e os dedos, nas bolinhas. Escalas e ligados continuam com as setas.
+- **Palco do treino:** as notas apagadas mostram o dedo de cada uma (corda solta sem dedo); a contagem aparece por cima do braço, em vez de empurrar a tela para baixo e de volta; o texto deixa de dizer "Toque em Começar" durante a contagem e depois de Parar; as marcas do braço que ficavam embaixo de uma nota (duas bolinhas encavaladas) não são mais desenhadas.
+- **Tablatura com ritmo de verdade:** colcheias e semicolcheias do mesmo tempo ligadas por barras (em 3/8, pelo compasso), bandeirola só na nota sozinha, tercinas com o 3, mínima com meia haste, semibreve sem haste e ponto de aumento. Antes, cada nota tinha um risco em forma de L. O abafamento virou um "P.M." só por trecho, com linha tracejada, em vez de um "PM" em cima de cada nota.
+- **Sessão de hoje:** a de 20 min dava 16, porque os preparos (tempo fixo) contavam como se repetissem; agora o resto do tempo se divide só entre os treinos tocados. As cinco etapas ficam abertas, e cada treino tem os três pontos ao lado para trocar, subir ou tirar; antes, as etapas vinham fechadas e cada treino tinha três botões empilhados na largura toda.
+- **Fim do treino:** quem marca "Saiu limpo" abaixo da meta vê "Próximo andamento" e pode subir 5 bpm. Antes, nada no app levava o andamento até a meta.
+- **Início:** sem o seletor de tempo repetido (ele fica na sessão) e com a semana em barras, de segunda a domingo, no lugar de cinco linhas de zero; o botão vira "Continuar a sessão de hoje" quando ela já começou. **Progresso:** o "Dia a dia" de sete linhas com traço virou as mesmas barras.
+- **Biblioteca:** duas listas, Domínio público e Riffs originais, com o nome da obra sem o "Tocar" na frente; cada riff original dizia "Original do app" duas vezes, e o filtro quebrava "Domínio público" em duas linhas.
+- **Afinador:** com o microfone desligado, o ponteiro parava no meio, sobre a marca verde, como se a corda estivesse afinada; agora fica apagado. Escala de 10 em 10 cents, "baixa" e "alta" nas pontas, ponteiro verde quando afinada; as cordas do meio não têm mais a palavra "corda" sozinha embaixo.
+- **Estúdio:** tocar em Nova ideia e sair sem escrever nada não deixa mais uma ideia vazia na lista; nomes novos não repetem os de ideias apagadas; a janela de ações da ideia fecha pelo X, sem o botão Fechar (Anexo IX, Art. 68, § 1º).
+- **Textos:** preparos com a duração exata ("1 min 30 s"; antes "cerca de 2 min" com o relógio marcando 1:30); tempos curtos em segundos; sequências como 1-3-2-4 não se partem no fim da linha; Metas sem a palavra "opcional" (Código, Art. 6º, parágrafo único); Bateria com "Começar", como o Metrônomo; o texto do Bater o tempo diz o que o botão faz (acompanha do segundo toque em diante).
+- **Por dentro:** cada desenho tem a sua ponta de seta (ids repetidos na página); a pasta `comum/` recebe o Código 0.15.1.
+
 ## 0.5.1 · 2026-11-15
 
 - **Kit Fácil 0.9.0 (Código 0.9, Proposta 4 do Conta Fácil):** para quem usa este app, muda:

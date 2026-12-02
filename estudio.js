@@ -4,6 +4,7 @@
 'use strict';
 
 const ESTUDIO = (() => {
+  let ULTIMA_IDEIA = '';
   const ED = { dur: .5, tec: '', acorde: false, regiao: 0, tocando: false };
   const TECNICAS = [['', 'Nenhuma'], ['h', 'Hammer-on'], ['p', 'Pull-off'], ['s', 'Slide'], ['b', 'Bend'], ['v', 'Vibrato'], ['pm', 'Palm mute'], ['x', 'Nota morta']];
   const DURACOES = [[2, '2 tempos', 'Mínima, 2 tempos'], [1, '1 tempo', 'Semínima, 1 tempo'], [.5, '½ tempo', 'Colcheia, meio tempo'], [.25, '¼ tempo', 'Semicolcheia, um quarto de tempo']];
@@ -21,10 +22,12 @@ const ESTUDIO = (() => {
       bpm: { ini: i.bpm || 80, meta: i.bpm || 80 }, compasso: i.compasso || 4, partes: partes(evs, i.compasso || 4), evs, dica: 'Ideia sua, do Estúdio. Ajuste o andamento e repita até sair limpo.', tipo: 'tocar' };
   }
   function nova({ evs = [], nome } = {}) {
-    const n = DADOS.ideias().length + 1;
+    // o número segue o maior já usado: com ideias apagadas, a contagem repetia nomes
+    const n = Math.max(0, ...DADOS.ideias().map(i => +((/^Ideia (\d+)$/.exec(i.nome) || [])[1] || 0))) + 1;
     return DADOS.salvarIdeia({ id: novoId(), nome: nome || `Ideia ${n}`, bpm: 80, compasso: 4, evs, criada: agora() });
   }
-  const resumo = i => { const t = CATALOGO.total(i.evs || []); return `${plural((i.evs || []).length, 'nota ou pausa', 'notas e pausas')} · ${plural(Math.ceil(t / (i.compasso || 4)) || 0, 'compasso', 'compassos')} · ${i.bpm} bpm`; };
+  const resumo = i => { const t = CATALOGO.total(i.evs || []), ev = i.evs || [], pausas = ev.filter(e => !(e.n || []).length).length;
+    return `${[plural(ev.length - pausas, 'nota', 'notas'), pausas ? plural(pausas, 'pausa', 'pausas') : ''].filter(Boolean).join(' e ')} · ${plural(Math.ceil(t / (i.compasso || 4)) || 0, 'compasso', 'compassos')} · ${i.bpm} bpm`; };
 
   TELAS.estudio = {
     titulo: 'Estúdio', principal: true,
@@ -60,6 +63,7 @@ const ESTUDIO = (() => {
         <div id="id-tab">${i.evs.length ? '' : '<p class="gf-apoio">A tablatura aparece aqui conforme você escreve.</p>'}</div>`;
     },
     ligar(r, [id]) {
+      ULTIMA_IDEIA = id;
       const i = DADOS.ideia(id); if (!i) return;
       const salvar = () => DADOS.salvarIdeia(i);
       const tab = $('#id-tab', r); if (i.evs.length) tab.innerHTML = DESENHO.tablatura(i.evs, { compasso: i.compasso, largura: tab.clientWidth || 340 });
@@ -103,7 +107,6 @@ const ESTUDIO = (() => {
       if (nome === 'mais') {
         KitFacil.dialogo.abrir({ titulo: i.nome, sub: 'Ideia', classe: 'kf-curto', nome: 'ideia-mais',
           corpo: `<ul class="kf-mais-lista">${[['duplicar', 'Duplicar'], ['subir', 'Transpor meio tom acima'], ['descer', 'Transpor meio tom abaixo'], ['inverter', 'Tocar ao contrário (variação)'], ['apagar', 'Apagar a ideia']].map(([a, t]) => `<li><button type="button" class="kf-aj-item" data-ideia="${a}"><span class="kf-aj-tx"><b>${t}</b></span></button></li>`).join('')}</ul>`,
-          pe: '<button type="button" class="kf-btn kf-sec" data-kf-fechar>Fechar</button>',
           aoMontar: d => d.querySelectorAll('[data-ideia]').forEach(b => b.onclick = () => {
             const a = b.dataset.ideia;
             if (a === 'apagar') { KitFacil.dialogo.confirmar({ titulo: 'Apagar a ideia?', texto: `"${i.nome}" sai deste aparelho e da nuvem. Não dá para desfazer.`, ok: 'Apagar', perigo: true, aoConfirmar: () => { DADOS.apagarIdeia(i.id); KitFacil.avisar('Ideia apagada.'); APP.ir('estudio'); } }); return; }
@@ -117,7 +120,8 @@ const ESTUDIO = (() => {
           }) });
       }
     },
-    sair() { TOCADOR.parar(); ED.tocando = false; },
+    // ideia que sai da tela sem nenhuma nota não fica guardada: antes, cada toque em Nova ideia deixava uma vazia na lista
+    sair() { TOCADOR.parar(); ED.tocando = false; const i = DADOS.ideia(ULTIMA_IDEIA); if (i && !(i.evs || []).length) DADOS.apagarIdeia(i.id); },
   };
   return { comoExercicio, nova };
 })();

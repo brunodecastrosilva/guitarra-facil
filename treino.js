@@ -25,14 +25,14 @@ TELAS.treino = {
   /* ao chegar na tela (novo = a rota mudou), o treino abre no roteiro; ao redesenhar, fica onde estava */
   preparar([id, modo], novo) {
     const ex = exDoTreino(id);
-    if (novo || TREINO.id !== id) Object.assign(TREINO, { ex, id, modo: 'roteiro', bpm: ex ? bpmDe(ex) : 60, ultimo: null, ouvindo: -1 });
+    if (novo || TREINO.id !== id) Object.assign(TREINO, { ex, id, modo: 'roteiro', bpm: ex ? bpmDe(ex) : 60, ultimo: null, ouvindo: -1, subiu: false });
     TREINO.ex = ex; TREINO.sessao = modo === 'sessao';
   },
   html([id]) {
     const ex = TREINO.ex;
     if (!ex) return KitFacil.ui.vazio({ titulo: 'Treino não encontrado', texto: 'Ele pode ter sido apagado em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="treinos">Ver os treinos</button>' });
     const pos = TREINO.sessao ? posNaSessao(id) : null;
-    const cab = `<header class="gf-pilha"><h2 class="gf-h">${esc(ex.objetivo)}</h2><p class="gf-apoio">${esc(subEx(ex))}${ex.tipo === 'preparo' ? '' : ` · ${plural(ex.partes.length, 'parte', 'partes')}`}</p>
+    const cab = `<header class="gf-pilha"><h2 class="gf-h">${semQuebra(ex.objetivo)}</h2><p class="gf-apoio">${esc(subEx(ex))}${ex.tipo === 'preparo' ? '' : ` · ${plural(ex.partes.length, 'parte', 'partes')}`}</p>
       ${pos ? `<p class="gf-apoio">Sessão de hoje: treino ${pos.n} de ${pos.total}</p>` : ''}</header>`;
     if (TREINO.modo === 'fim') return cab + this.htmlFim(ex);
     if (ex.tipo === 'preparo') return cab + `${KitFacil.ui.faixa({ tipo: 'dica', html: esc(ex.dica) })}
@@ -40,15 +40,17 @@ TELAS.treino = {
       <ol class="gf-passos" id="passos">${ex.passos.map(([t, d]) => `<li><span><b>${esc(t)}</b>${esc(d)}</span></li>`).join('')}</ol>`;
     if (TREINO.modo === 'palco') {
       const j = DESENHO.janela(ex.evs, 5), unicas = new Map();
-      ex.evs.forEach(e => (e.n || []).forEach(([c, k]) => unicas.set(c + ':' + k, { c, k, tipo: 'fantasma' })));
-      return cab + `<p class="gf-contagem" id="contagem" aria-live="assertive"></p>
-        <p class="gf-apoio" id="onde" aria-live="polite">Toque em Começar. Antes, o metrônomo conta um compasso.</p>
-        <figure class="gf-figura" id="palco-braco">${DESENHO.braco({ ...j, notas: [...unicas.values()], canhoto: canhoto(), rotulo: 'Braço com as notas do treino', larg: 44 })}</figure>
+      // as notas do treino ficam apagadas, com o dedo de cada uma; a que soa acende
+      ex.evs.forEach(e => (e.n || []).forEach(([c, k, d]) => { if (!unicas.has(c + ':' + k)) unicas.set(c + ':' + k, { c, k, dedo: d, tipo: 'fantasma' }); }));
+      const contar = DADOS.perfil().contagem;
+      return cab + `<p class="gf-apoio" id="onde" aria-live="polite">${TREINO.ativo ? '' : `Toque em Começar.${contar ? ' Antes, o metrônomo conta um compasso.' : ''}`}</p>
+        <figure class="gf-figura gf-palco" id="palco-braco">${DESENHO.braco({ ...j, notas: [...unicas.values()], canhoto: canhoto(), dedos: true, rotulo: 'Braço com as notas do treino e os dedos', larg: 44 })}
+          <p class="gf-contagem" id="contagem" aria-live="assertive"></p></figure>
         <div id="palco-tab"></div>`;
     }
     return cab + `${KitFacil.ui.faixa({ tipo: 'dica', html: esc(ex.dica) })}
       ${ex.partes.map((p, i) => `<section class="gf-pilha" aria-labelledby="parte-${i}">
-        <h3 class="gf-h" id="parte-${i}" style="font-size:var(--kf-t-cartao)">Parte ${i + 1} · ${esc(p.nome)}</h3>
+        <h3 class="gf-h" id="parte-${i}" style="font-size:var(--kf-t-cartao)">Parte ${i + 1} · ${semQuebra(p.nome)}</h3>
         <figure class="gf-figura">${DESENHO.parte(p.evs, { canhoto: canhoto(), rotulo: `Desenho da parte ${i + 1}: a nota vermelha é onde começa; as setas mostram a ordem e os números, os dedos` })}
           <figcaption>${plural(compassos(ex, p.evs), 'compasso', 'compassos')}. A nota vermelha é onde começa; os números são os dedos.</figcaption></figure>
         <button type="button" class="kf-btn kf-sec" data-ouvir-parte="${i}">${TREINO.ouvindo === i ? 'Parar' : 'Ouvir esta parte'}</button></section>`).join('')}`;
@@ -56,13 +58,20 @@ TELAS.treino = {
   htmlFim(ex) {
     const u = TREINO.ultimo, prox = TREINO.sessao ? proximoDaSessao(ex.id) : null, exP = prox && DADOS.buscar(prox.id);
     const reg = u ? `Registrado: ${minTxt(u.seg)}${u.bpm ? ` a ${u.bpm} bpm` : ''}.${u.limpo === true ? ' Você marcou que saiu limpo.' : u.limpo === false ? ' Você marcou que ainda não saiu limpo.' : ''}` : 'O treino terminou.';
+    // saiu limpo abaixo da meta: o próximo passo natural é subir 5 bpm; a pessoa decide
+    const subir = u && u.limpo === true && u.bpm && !TREINO.subiu && TREINO.bpm < ex.bpm.meta ? Math.min(ex.bpm.meta, TREINO.bpm + 5) : 0;
     return `${KitFacil.ui.faixa({ tipo: 'ok', html: esc(reg) })}
+      ${subir ? `<section class="gf-pilha" aria-labelledby="h-andamento"><h2 class="gf-h" id="h-andamento">Próximo andamento</h2>
+        <p class="gf-apoio">Suba 5 bpm por vez até a meta de ${ex.bpm.meta}\u00a0bpm. Se escapar, volte um degrau.</p>
+        <button type="button" class="kf-btn kf-sec" id="subir-bpm">Subir para ${subir} bpm</button></section>` : ''}
       ${exP ? `<section class="gf-pilha" aria-labelledby="h-seguir"><h2 class="gf-h" id="h-seguir">A seguir</h2><ul class="gf-lista">${linhaEx(exP, { rota: `treino/${exP.id}/sessao` })}</ul>
         ${exP.tipo === 'preparo' ? '' : `<figure class="gf-figura">${DESENHO.parte(exP.partes[0].evs, { canhoto: canhoto(), rotulo: 'Desenho da primeira parte do próximo treino' })}</figure>`}</section>`
         : TREINO.sessao ? `<section class="gf-pilha"><h2 class="gf-h">Sessão concluída</h2><p class="gf-apoio">Bom trabalho. O tempo de hoje já está no Progresso.</p></section>` : ''}`;
   },
   ligar(r) {
     const ex = TREINO.ex; if (!ex) return;
+    const sb = $('#subir-bpm', r);
+    if (sb) sb.onclick = () => { TREINO.bpm = Math.min(ex.bpm.meta, TREINO.bpm + 5); DADOS.guardarAndamento(ex.id, TREINO.bpm); TREINO.subiu = true; KitFacil.avisar(`Andamento guardado: ${TREINO.bpm} bpm.`); APP.redesenhar(); };
     r.querySelectorAll('[data-ouvir-parte]').forEach(b => b.onclick = () => {
       const i = +b.dataset.ouvirParte;
       if (TREINO.ouvindo === i) { TOCADOR.parar(); return; }
@@ -78,7 +87,9 @@ TELAS.treino = {
     if (TREINO.modo === 'fim') {
       const prox = TREINO.sessao ? proximoDaSessao(ex.id) : null;
       if (prox) return `<button type="button" class="kf-btn kf-sec" data-acao="repetir">Repetir</button><button type="button" class="kf-btn kf-pri" data-acao="proximo">Ver o próximo</button>`;
-      return `<button type="button" class="kf-btn kf-sec" data-acao="repetir">Tocar de novo</button><button type="button" class="kf-btn kf-pri" data-acao="${TREINO.sessao ? 'inicio' : 'roteiro'}">${TREINO.sessao ? 'Voltar ao Início' : 'Ver o roteiro'}</button>`;
+      // fora da sessão, repetir é o caminho principal do treino; na sessão concluída, voltar ao Início
+      return TREINO.sessao ? `<button type="button" class="kf-btn kf-sec" data-acao="repetir">Tocar de novo</button><button type="button" class="kf-btn kf-pri" data-acao="inicio">Voltar ao Início</button>`
+        : `<button type="button" class="kf-btn kf-sec" data-acao="roteiro">Ver o roteiro</button><button type="button" class="kf-btn kf-pri" data-acao="repetir">${ICONE.play}Tocar de novo</button>`;
     }
     const fav = DADOS.favorito(ex.id);
     const estrela = `<button type="button" class="kf-btn kf-sec gf-icone" data-acao="favorito" aria-pressed="${fav}" aria-label="${fav ? 'Tirar dos favoritos' : 'Guardar nos favoritos'}" title="Favorito">${fav ? ICONE.estrela.replace('<path', '<path fill="currentColor"') : ICONE.estrela}</button>`;
@@ -108,7 +119,7 @@ TELAS.treino = {
       if (TREINO.ativo) { pararTreino(true); tocarTreino(); }
       return;
     }
-    if (nome === 'repetir') { TREINO.modo = 'palco'; APP.redesenhar(); if (ex.tipo === 'preparo') comecarPreparo(); else tocarTreino(); return; }
+    if (nome === 'repetir') { TREINO.subiu = false; TREINO.modo = 'palco'; APP.redesenhar(); if (ex.tipo === 'preparo') comecarPreparo(); else tocarTreino(); return; }
     if (nome === 'proximo') { const p = proximoDaSessao(ex.id); const s = SESSAO.atual(); if (s && p) { s.pos = p.n - 1; SESSAO.guardar(s); } if (p) APP.ir(`treino/${p.id}/sessao`); return; }
     if (nome === 'inicio') { APP.ir('inicio'); return; }
   },
@@ -138,7 +149,7 @@ async function tocarTreino() {
   APP.redesenharAcoes();
   const ok = await TOCADOR.tocar({ evs: ex.evs, bpm: TREINO.bpm, compasso: ex.compasso, afin: ex.familia === 'biblioteca' ? 'padrao' : perfil.afin,
     metronomo: perfil.metronomo, contagem: perfil.contagem, voltas: TREINO.voltas,
-    aoContagem: n => { const c = $('#contagem'); if (c) c.textContent = n; },
+    aoContagem: n => { const c = $('#contagem'), o = $('#onde'); if (c) c.textContent = n; if (o) o.textContent = 'Contagem: comece junto com o próximo compasso.'; },
     aoNota: (i, v) => { if (!TREINO.inicio) { TREINO.inicio = performance.now(); const c = $('#contagem'); if (c) c.textContent = ''; } TREINO.volta = v + 1; acender(i); },
     aoFim: () => terminar(),
   });
@@ -159,6 +170,7 @@ function pararTreino(silencioso) {
   }
   $$('#palco-tab .gf-on, #palco-braco .gf-ativa').forEach(x => x.classList.remove('gf-on', 'gf-ativa'));
   const c = $('#contagem'); if (c) c.textContent = '';
+  const o = $('#onde'); if (o) o.textContent = 'Toque em Começar para tocar de novo.';
   if (TELAS.treino === APP.tela()) APP.redesenharAcoes();
 }
 /* fim das voltas: o som para, o tempo é registrado e a pessoa diz se saiu limpo */
@@ -198,21 +210,32 @@ TELAS.sessao = {
     let s = SESSAO.atual();
     if (!s) { s = SESSAO.montar(DADOS.aparelho().minutosSessao || 20); SESSAO.guardar(s); }
     const total = SESSAO.fila(s).length;
+    // as cinco etapas ficam abertas: a sessão é uma lista curta, e fechada ela escondia o que ia ser tocado
     return `<header class="gf-pilha"><h2 class="gf-h">${plural(total, 'treino', 'treinos')} · cerca de ${minTxt(SESSAO.duracao(s))}</h2>
-        <p class="gf-apoio">Toque numa etapa para ver, trocar, tirar ou mudar a ordem dos treinos.</p></header>
+        <p class="gf-apoio">Toque num treino para ver o roteiro. No botão ao lado, troque, suba ou tire.</p></header>
       ${segmento('min-s', 'Tempo disponível', [[10, '10 min'], [20, '20 min'], [30, '30 min'], [45, '45 min']], s.minutos)}
-      ${s.etapas.map(e => secao(e.nome, e.itens.length ? `<ul class="gf-lista">${e.itens.map((id, i) => { const ex = DADOS.buscar(id); if (!ex) return ''; return linhaEx(ex, { rota: `treino/${id}/sessao`, extra: '' }) +
-        `<li><div class="kf-acoes" style="padding:8px 14px"><button type="button" class="kf-btn kf-sec kf-p" data-trocar="${e.id}:${i}">Trocar</button>${i ? `<button type="button" class="kf-btn kf-sec kf-p" data-subir="${e.id}:${i}">Subir</button>` : ''}<button type="button" class="kf-btn kf-sec kf-p" data-tirar="${e.id}:${i}">Tirar</button></div></li>`; }).join('')}</ul>`
-        : '<p class="gf-apoio">Nenhum treino nesta etapa.</p>', { aberta: false, resumo: plural(e.itens.length, 'treino', 'treinos'), attrs: `data-etapa="${e.id}"` })).join('')}`;
+      ${s.etapas.map(e => `<section class="gf-pilha" aria-labelledby="et-${e.id}"><h3 class="gf-h gf-h3" id="et-${e.id}">${esc(e.nome)}</h3>
+        ${e.itens.length ? `<ul class="gf-lista">${e.itens.map((id, i) => { const ex = DADOS.buscar(id); if (!ex) return '';
+          return `<li class="gf-com-acao">${linhaEx(ex, { rota: `treino/${id}/sessao` }).replace(/^<li>|<\/li>$/g, '')}<button type="button" class="gf-acao-linha" data-item="${e.id}:${i}" aria-label="Trocar, subir ou tirar ${esc(ex.num ? '#' + ex.id : ex.nome || ex.objetivo)}">${ICONE.reticencias}</button></li>`; }).join('')}</ul>`
+        : '<p class="gf-apoio">Nenhum treino nesta etapa.</p>'}</section>`).join('')}`;
   },
   ligar(r) {
     const s = SESSAO.atual(); if (!s) return;
     const alvo = v => { const [e, i] = v.split(':'); return [s.etapas.find(x => x.id === e), +i]; };
     r.querySelectorAll('[data-seg-min-s]').forEach(b => b.onclick = () => { const m = +b.dataset.segMinS; DADOS.mudarAparelho({ minutosSessao: m }); SESSAO.guardar(SESSAO.montar(m)); APP.redesenhar(); });
-    const refazer = etapa => { APP.redesenhar(); const d = $(`[data-etapa="${etapa}"]`); if (d) d.open = true; };
-    r.querySelectorAll('[data-trocar]').forEach(b => b.onclick = () => { const [e, i] = alvo(b.dataset.trocar); if (!SESSAO.trocar(s, e.id, i)) KitFacil.avisar('Não há outro treino para esta etapa.'); refazer(e.id); });
-    r.querySelectorAll('[data-tirar]').forEach(b => b.onclick = () => { const [e, i] = alvo(b.dataset.tirar); e.itens.splice(i, 1); SESSAO.guardar(s); refazer(e.id); });
-    r.querySelectorAll('[data-subir]').forEach(b => b.onclick = () => { const [e, i] = alvo(b.dataset.subir); [e.itens[i - 1], e.itens[i]] = [e.itens[i], e.itens[i - 1]]; SESSAO.guardar(s); refazer(e.id); });
+    r.querySelectorAll('[data-item]').forEach(b => b.onclick = () => {
+      const [e, i] = alvo(b.dataset.item), ex = DADOS.buscar(e.itens[i]); if (!ex) return;
+      const ops = [['trocar', 'Trocar por outro treino'], ...(i ? [['subir', 'Subir uma posição']] : []), ['tirar', 'Tirar da sessão']];
+      KitFacil.dialogo.abrir({ titulo: ex.num ? `#${ex.id}` : (ex.nome || 'Treino'), sub: e.nome, classe: 'kf-curto', nome: 'item-sessao',
+        corpo: `<ul class="kf-mais-lista">${ops.map(([a, t]) => `<li><button type="button" class="kf-aj-item" data-op="${a}"><span class="kf-aj-tx"><b>${t}</b></span></button></li>`).join('')}</ul>`,
+        aoMontar: d => d.querySelectorAll('[data-op]').forEach(x => x.onclick = () => {
+          const op = x.dataset.op; KitFacil.dialogo.fechar(true);
+          if (op === 'trocar' && !SESSAO.trocar(s, e.id, i)) { KitFacil.avisar('Não há outro treino para esta etapa.'); return; }
+          if (op === 'tirar') { e.itens.splice(i, 1); SESSAO.guardar(s); }
+          if (op === 'subir') { [e.itens[i - 1], e.itens[i]] = [e.itens[i], e.itens[i - 1]]; SESSAO.guardar(s); }
+          APP.redesenhar();
+        }) });
+    });
   },
   acoes() { const s = SESSAO.atual(); return s && SESSAO.fila(s).length ? `<button type="button" class="kf-btn kf-pri" data-acao="comecar">${ICONE.play}Começar</button>` : ''; },
   acao(nome) { if (nome !== 'comecar') return; const s = SESSAO.atual(); if (!s) return; s.pos = 0; SESSAO.guardar(s); APP.ir(`treino/${SESSAO.fila(s)[0]}/sessao`); },

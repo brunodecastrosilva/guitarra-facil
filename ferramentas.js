@@ -48,7 +48,10 @@ function desligarAfinador() {
 }
 function pintarAfinador() {
   const n = $('#af-nota'), g = $('#af-agulha'); if (!n) return;
-  if (AFINADOR.midi == null) { n.innerHTML = `—<small>${AFINADOR.ligado ? 'Toque uma corda solta' : 'Microfone desligado'}</small>`; if (g) g.style.transform = 'rotate(0deg)'; $$('[data-corda-af]').forEach(x => x.removeAttribute('aria-current')); return; }
+  const sv = $('.gf-ponteiro');
+  // sem nota, o ponteiro fica apagado: parado no meio, sobre a marca verde, ele dizia "afinada" com o microfone desligado
+  if (AFINADOR.midi == null) { n.innerHTML = `—<small>${AFINADOR.ligado ? 'Toque uma corda solta' : 'Microfone desligado'}</small>`; if (g) g.style.transform = 'rotate(0deg)'; if (sv) sv.classList.add('gf-parado'); $$('[data-corda-af]').forEach(x => x.removeAttribute('aria-current')); return; }
+  if (sv) { sv.classList.remove('gf-parado'); sv.classList.toggle('gf-certo', Math.abs(AFINADOR.cents) <= 5); }
   const c = AFINADOR.cents, nome = TEORIA.nome(AFINADOR.midi, notacao()) + TEORIA.oitava(AFINADOR.midi);
   const dica = Math.abs(c) <= 5 ? 'Afinada' : c < 0 ? 'Baixa: aperte a tarraxa' : 'Alta: solte a tarraxa';
   n.innerHTML = `${esc(nome)}<small>${esc(dica)} · ${c > 0 ? '+' : ''}${c} cents</small>`;
@@ -62,13 +65,14 @@ TELAS.afinador = {
     const a = TEORIA.afinacao(afin());
     return `${KitFacil.ui.faixa({ tipo: 'info', html: 'O som do microfone é analisado só neste aparelho, na memória. Nada é gravado nem enviado.' })}
       <p class="gf-numero" id="af-nota" aria-live="polite">—<small>${AFINADOR.ligado ? 'Toque uma corda solta' : 'Microfone desligado'}</small></p>
-      <svg class="gf-ponteiro" viewBox="0 0 240 130" role="img" aria-label="Ponteiro do afinador: no meio, a corda está afinada">
-        ${[-50, -25, 0, 25, 50].map(v => { const a2 = (v * 1.6 - 90) * Math.PI / 180; return `<line class="${v ? 'gf-esc' : 'gf-meio'}" x1="${120 + Math.cos(a2) * 92}" y1="${118 + Math.sin(a2) * 92}" x2="${120 + Math.cos(a2) * 108}" y2="${118 + Math.sin(a2) * 108}"/>`; }).join('')}
-        <line class="gf-agulha" id="af-agulha" x1="120" y1="118" x2="120" y2="22" style="transform-origin:120px 118px"/><circle class="gf-eixo" cx="120" cy="118" r="6"/></svg>
+      <svg class="gf-ponteiro gf-parado" viewBox="0 0 240 136" role="img" aria-label="Ponteiro do afinador: à esquerda, a corda está baixa; no meio, afinada; à direita, alta">
+        ${Array.from({ length: 11 }, (x, i) => (i - 5) * 10).map(v => { const a2 = (v * 1.6 - 90) * Math.PI / 180, longo = v % 50 === 0, r1 = longo ? 86 : 96; return `<line class="${v ? 'gf-esc' : 'gf-meio'}" x1="${(120 + Math.cos(a2) * r1).toFixed(1)}" y1="${(124 + Math.sin(a2) * r1).toFixed(1)}" x2="${(120 + Math.cos(a2) * 108).toFixed(1)}" y2="${(124 + Math.sin(a2) * 108).toFixed(1)}"/>`; }).join('')}
+        <text class="gf-ponteiro-t" x="22" y="132">baixa</text><text class="gf-ponteiro-t" x="218" y="132" text-anchor="end">alta</text>
+        <line class="gf-agulha" id="af-agulha" x1="120" y1="124" x2="120" y2="30" style="transform-origin:120px 124px"/><circle class="gf-eixo" cx="120" cy="124" r="6"/></svg>
       <button type="button" class="kf-btn kf-pri" id="af-mic">${AFINADOR.ligado ? 'Desligar o microfone' : 'Ligar o microfone'}</button>
       ${escolhaHTML('af-afin', 'Afinação', TEORIA.AFINACOES.map(x => [x.id, x.nome]), a.id)}
       <h2 class="gf-h">Afinar de ouvido</h2><p class="gf-apoio">Toque para ouvir a nota de cada corda solta.</p>
-      <ul class="gf-lista">${[5, 4, 3, 2, 1, 0].map(c => `<li><button type="button" class="gf-linha" data-corda-af="${c}"><span class="gf-num">${DESENHO.ORD[c]}</span><span class="gf-linha-tx"><b>${esc(TEORIA.nome(a.midi[c], notacao()) + TEORIA.oitava(a.midi[c]))}</b><small>${c === 0 ? 'a mais grossa' : c === 5 ? 'a mais fina' : 'corda'} </small></span>${ICONE.ouvir}</button></li>`).join('')}</ul>`;
+      <ul class="gf-lista">${[5, 4, 3, 2, 1, 0].map(c => `<li><button type="button" class="gf-linha" data-corda-af="${c}"><span class="gf-num">${DESENHO.ORD[c]}</span><span class="gf-linha-tx"><b>${esc(TEORIA.nome(a.midi[c], notacao()) + TEORIA.oitava(a.midi[c]))}</b>${c === 0 || c === 5 ? `<small>${c === 0 ? 'A mais grossa' : 'A mais fina'}</small>` : ''}</span>${ICONE.ouvir}</button></li>`).join('')}</ul>`;
   },
   ligar(r) {
     $('#af-mic', r).onclick = () => { if (AFINADOR.ligado) { desligarAfinador(); APP.redesenhar(); } else ligarAfinador(); };
@@ -105,7 +109,7 @@ TELAS.metronomo = {
       ${segmento('mt-comp', 'Tempos por compasso', [[2, '2'], [3, '3'], [4, '4'], [6, '6']], METRO.compasso)}
       ${segmento('mt-sub', 'Cliques por tempo', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], METRO.sub)}
       <button type="button" class="kf-btn kf-sec" id="mt-bater">Bater o tempo</button>
-      <p class="gf-apoio">Toque em Bater o tempo no ritmo da música, quatro vezes ou mais, e o metrônomo acompanha.</p>`;
+      <p class="gf-apoio">Toque em Bater o tempo no ritmo da música: do segundo toque em diante, o metrônomo acompanha.</p>`;
   },
   ligar(r) {
     $('#mt-menos', r).onclick = () => mudarBpmMetro(METRO.bpm - 1);
@@ -145,7 +149,7 @@ TELAS.bateria = {
         <input type="range" class="gf-faixa-range" id="bt-faixa" min="40" max="220" value="${BAT.bpm}" aria-label="Andamento em batidas por minuto">
         <button type="button" class="kf-btn kf-sec gf-icone" id="bt-mais" aria-label="Mais depressa">${ICONE.mais}</button></div>
       <ol class="gf-pulsos" id="bt-pulsos" aria-hidden="true">${Array.from({ length: tempos }, (x, i) => `<li class="${i ? '' : 'gf-forte'}"></li>`).join('')}</ol>
-      <button type="button" class="kf-btn kf-pri" id="bt-ligar">${BAT.ligado ? ICONE.parar + 'Parar' : ICONE.play + 'Tocar'}</button>`;
+      <button type="button" class="kf-btn kf-pri" id="bt-ligar">${BAT.ligado ? ICONE.parar + 'Parar' : ICONE.play + 'Começar'}</button>`;
   },
   ligar(r) {
     const ritmo = () => RITMOS.find(x => x.id === BAT.ritmo);

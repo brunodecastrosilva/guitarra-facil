@@ -6,6 +6,7 @@
 const DESENHO = (() => {
   const MARCAS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
   const ORD = ['6ª', '5ª', '4ª', '3ª', '2ª', '1ª'];
+  let nSvg = 0; // cada desenho tem a sua ponta de seta: ids repetidos na mesma página não são válidos
 
   /* braço. o = { de, ate, notas: [{ c, k, rot, tipo, dedo }], setas: [[[c,k],[c,k]]], canhoto, interativo, afin, rotulo, larg } */
   function braco(o = {}) {
@@ -13,17 +14,18 @@ const DESENHO = (() => {
     const vazio = de === 0;
     const casas = ate - de + 1, lat = o.lateral ? 26 : 0;
     const W = ml * 2 + casas * larg + lat, H = topo + esp * 5 + base;
-    const xr = x => o.canhoto ? W - x : x;
+    const xr = x => o.canhoto ? W - x : x, ponta = `gf-ponta-${++nSvg}`;
     const fimCordas = W - ml - lat;
     const cx = k => ml + (k - de + .5) * larg;
     const cy = c => topo + (5 - c) * esp;
     let s = `<svg class="gf-braco${o.interativo ? ' gf-toque' : ''}${casas <= 8 ? ' gf-curto' : ''}" viewBox="0 0 ${W} ${H}" role="${o.interativo ? 'group' : 'img'}" aria-label="${esc(o.rotulo || 'Braço da guitarra')}" preserveAspectRatio="xMidYMid meet">`;
     s += `<rect class="gf-madeira" x="${o.canhoto ? ml + lat : ml}" y="${topo - 6}" width="${casas * larg}" height="${esp * 5 + 12}" rx="4"/>`;
-    // marcas do braço
+    // marcas do braço; a marca que ficaria embaixo de uma nota não é desenhada (as duas viravam uma bolinha dupla)
+    const cobre = (k, y) => (o.notas || []).some(n => n.k === k && Math.abs(cy(n.c) - y) < 16);
     for (let k = Math.max(1, de); k <= ate; k++) if (MARCAS.includes(k)) {
       const x = xr(cx(k));
-      if (k % 12 === 0) s += `<circle class="gf-marca" cx="${x}" cy="${cy(4) - esp / 2 + esp}" r="4"/><circle class="gf-marca" cx="${x}" cy="${cy(1) - esp / 2}" r="4"/>`;
-      else s += `<circle class="gf-marca" cx="${x}" cy="${topo + esp * 2.5}" r="4.5"/>`;
+      const ys = k % 12 === 0 ? [topo + esp * 1.5, topo + esp * 3.5] : [topo + esp * 2.5];
+      ys.forEach(y => { if (!cobre(k, y)) s += `<circle class="gf-marca" cx="${x}" cy="${y}" r="${k % 12 === 0 ? 4 : 4.5}"/>`; });
     }
     // trastes (o primeiro, se o braço começa na casa 0, é a pestana)
     for (let k = de; k <= ate + 1; k++) {
@@ -37,7 +39,7 @@ const DESENHO = (() => {
     // seta do lado: o caminho pelas cordas (subir e, se for o caso, voltar)
     if (o.lateral) {
       const x = xr(W - lat / 2), y1 = cy(o.lateral.de), y2 = cy(o.lateral.ate), d = y2 > y1 ? 1 : -1;
-      s += `<line class="gf-seta" x1="${x}" y1="${y1 + d * 4}" x2="${x}" y2="${y2 - d * 6}" marker-end="url(#gf-ponta)"${o.lateral.volta ? ' marker-start="url(#gf-ponta)"' : ''}/>`;
+      s += `<line class="gf-seta" x1="${x}" y1="${y1 + d * 4}" x2="${x}" y2="${y2 - d * 6}" marker-end="url(#${ponta})"${o.lateral.volta ? ` marker-start="url(#${ponta})"` : ''}/>`;
     }
     // números das casas
     for (let k = de; k <= ate; k++) if (k === 0 || MARCAS.includes(k) || k === de) s += `<text class="gf-ncasa" x="${xr(cx(k))}" y="${H - 5}">${k === 0 ? 'solta' : k}</text>`;
@@ -47,12 +49,13 @@ const DESENHO = (() => {
       const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, enc = 10.5;
       const ax = x1 + dx / len * enc, ay = y1 + dy / len * enc, bx = x2 - dx / len * (enc + 3), by = y2 - dy / len * (enc + 3);
       const curva = c1 === c2 ? -12 : 0, mx = (ax + bx) / 2, my = (ay + by) / 2 + curva;
-      s += `<path class="gf-seta" d="M${ax.toFixed(1)} ${ay.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}" marker-end="url(#gf-ponta)"/>`;
+      s += `<path class="gf-seta" d="M${ax.toFixed(1)} ${ay.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}" marker-end="url(#${ponta})"/>`;
     });
     // notas
     (o.notas || []).forEach(n => {
-      const x = xr(cx(n.k)), y = cy(n.c), r = n.tipo === 'fantasma' ? 7 : 10;
-      const rot = n.dedo != null && o.dedos ? String(n.dedo) : (n.rot ?? '');
+      // corda solta não tem dedo (o power chord de Mi mostrava o dedo 1 na corda solta)
+      const rot = o.dedos ? (n.dedo != null && n.k > 0 ? String(n.dedo) : '') : (n.rot ?? '');
+      const x = xr(cx(n.k)), y = cy(n.c), r = n.tipo === 'fantasma' && rot === '' ? 7 : 10;
       s += `<g class="gf-nota gf-${n.tipo || 'nota'}" data-c="${n.c}" data-k="${n.k}"><circle cx="${x}" cy="${y}" r="${r}"/>${rot !== '' ? `<text x="${x}" y="${y + 4}">${esc(rot)}</text>` : ''}</g>`;
     });
     // áreas de toque: cada casa de cada corda vira um botão
@@ -61,7 +64,7 @@ const DESENHO = (() => {
       const n = TEORIA.nome(TEORIA.pcDe(c, k, o.afin || 'padrao'), o.notacao || {});
       s += `<rect class="gf-alvo" x="${x}" y="${cy(c) - esp / 2}" width="${larg}" height="${esp}" data-c="${c}" data-k="${k}" tabindex="0" role="button" aria-label="${n}, ${ORD[c]} corda, ${k === 0 ? 'solta' : 'casa ' + k}"/>`;
     }
-    s += `<defs><marker id="gf-ponta" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="gf-ponta"/></marker></defs></svg>`;
+    s += `<defs><marker id="${ponta}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="gf-ponta"/></marker></defs></svg>`;
     return s;
   }
 
@@ -90,13 +93,16 @@ const DESENHO = (() => {
         ant = ch;
       }
     }));
+    // seta que passaria por cima de outra nota da mesma corda embaralha o desenho (ordens 1-3-2-4 e parecidas):
+    // nessa corda, a ordem fica só no nome da parte e nos dedos
+    const cruza = new Set(setas.filter(({ v: [[c, k1], [, k2]] }) => notas.some(n => n.c === c && n.k > Math.min(k1, k2) && n.k < Math.max(k1, k2))).map(x => x.v[0][0]));
     let lateral = null;
     if (new Set(cordas).size > 2) {
       const ini = cordas[0], longe = cordas.reduce((m, c) => Math.abs(c - ini) > Math.abs(m - ini) ? c : m, ini);
       lateral = { de: ini, ate: longe, volta: cordas[cordas.length - 1] === ini || Math.abs(cordas[cordas.length - 1] - ini) < Math.abs(longe - ini) / 2 };
     }
     const j = janela(evs, 4);
-    return braco({ ...j, notas, setas: o.setas === false ? [] : setas.map(s => s.v), lateral, canhoto: o.canhoto, dedos: true, rotulo: o.rotulo, larg: 44, esp: 22 });
+    return braco({ ...j, notas, setas: o.setas === false ? [] : setas.filter(x => !cruza.has(x.v[0][0])).map(x => x.v), lateral, canhoto: o.canhoto, dedos: true, rotulo: o.rotulo, larg: 44, esp: 22 });
   }
 
   /* tablatura com ritmo. o = { compasso (tempos), largura (px disponíveis) }. Devolve HTML com uma linha por sistema;
@@ -113,7 +119,20 @@ const DESENHO = (() => {
     // posições no tempo
     let pos = 0; const P = evs.map(e => { const p = pos; pos += e.d || 0; return p; });
     const total = Math.max(pos, comp), linhas = Math.ceil(total / tempos - 1e-9);
-    const TEC = { h: 'h', p: 'p', s: '/', b: 'b', v: '~', pm: 'PM', x: '' };
+    // notas curtas (menos de um tempo) que começam e terminam dentro do mesmo tempo, em sequência, levam barra
+    const barras = d => d <= .25 + 1e-6 ? 2 : d < 1 - 1e-6 ? 1 : 0;
+    const pontuada = d => [.75, 1.5, 3].some(v => Math.abs(d - v) < 1e-6);
+    const grupos = [], G = [];
+    let g = [];
+    const fecha = () => { if (g.length > 1) { grupos.push(g); g.forEach(i => { G[i] = true; }); } g = []; };
+    evs.forEach((e, i) => {
+      // a unidade da barra é o tempo; em compasso de 3/8 (1,5 tempo), é o compasso inteiro
+      const u = Number.isInteger(comp) ? 1 : comp, t = Math.floor(P[i] / u + 1e-6), curta = (e.n || []).length && e.d < 1 - 1e-6 && P[i] + e.d <= (t + 1) * u + 1e-6;
+      if (!curta || (g.length && Math.floor(P[g[0]] / u + 1e-6) !== t)) fecha();
+      if (curta) g.push(i);
+    });
+    fecha();
+    const TEC = { h: 'h', p: 'p', s: '/', b: 'b', v: '~', pm: '', x: '' };
     let html = '';
     for (let l = 0; l < linhas; l++) {
       const ini = l * tempos, fim = Math.min(total, ini + tempos), W = margem + (fim - ini) * bw + 8;
@@ -128,16 +147,39 @@ const DESENHO = (() => {
         s += `<g class="gf-tab-ev" data-i="${i}"><rect class="gf-tab-col" x="${xx - cw / 2}" y="${topo - 9}" width="${cw}" height="${esp * 5 + 18}" rx="4"/>`;
         (e.n || []).forEach(([c, k]) => { const y = topo + (5 - c) * esp; s += `<rect class="gf-tab-fundo" x="${xx - 8}" y="${y - 6}" width="16" height="12"/><text class="gf-tab-n" x="${xx}" y="${y + 4}">${e.t === 'x' ? 'x' : k}</text>`; });
         if (e.t && TEC[e.t]) s += `<text class="gf-tab-t" x="${xx}" y="${topo - 11}">${TEC[e.t]}</text>`;
-        // ritmo: haste e bandeirolas embaixo (pausa é um traço baixo)
-        const ry = topo + esp * 5 + 10;
+        // ritmo, embaixo da tablatura: semínima é a haste; mínima, meia haste; semibreve, sem haste; colcheia e
+        // semicolcheia têm bandeirola quando sozinhas e barra quando há vizinhas no mesmo tempo; pausa é um traço baixo
+        const ry = topo + esp * 5 + 8, fim1 = ry + 18;
         if (!(e.n || []).length) s += `<rect class="gf-ritmo" x="${xx - 4}" y="${ry + 8}" width="8" height="3"/>`;
-        else {
-          s += `<line class="gf-ritmo-h" x1="${xx}" x2="${xx}" y1="${ry}" y2="${ry + 16}"/>`;
-          const flags = e.d <= .25 ? 2 : e.d <= .5 ? 1 : 0;
-          for (let f = 0; f < flags; f++) s += `<line class="gf-ritmo-h" x1="${xx}" x2="${xx + 7}" y1="${ry + 16 - f * 4}" y2="${ry + 12 - f * 4}"/>`;
-          if (e.d >= 2) s += `<circle class="gf-ritmo-o" cx="${xx}" cy="${ry + 18}" r="3"/>`;
+        else if (e.d < 4 - 1e-6) {
+          s += `<line class="gf-ritmo-h" x1="${xx}" x2="${xx}" y1="${ry}" y2="${e.d >= 2 - 1e-6 ? ry + 9 : fim1}"/>`;
+          if (pontuada(e.d)) s += `<circle class="gf-ritmo" cx="${xx + 4.5}" cy="${(e.d >= 2 - 1e-6 ? ry + 9 : fim1) - 2}" r="1.5"/>`;
+          if (e.d < 1 - 1e-6 && !G[i]) for (let f = 0; f < barras(e.d); f++) s += `<path class="gf-ritmo-f" d="M${xx} ${fim1 - f * 4}q5 -1 6.5 -7"/>`;
         }
         s += '</g>';
+      });
+      // abafamento (palm mute): um "P.M." só por trecho seguido, com a linha tracejada até a última nota
+      // (antes, um "PM" em cima de cada nota se amontoava nas semicolcheias)
+      let pm = null;
+      const fechaPm = () => { if (pm) { s += `<text class="gf-tab-t" x="${pm.a - 4}" y="${topo - 11}" text-anchor="start">P.M.</text>${pm.b - pm.a > 30 ? `<line class="gf-tab-pm" x1="${pm.a + 22}" x2="${pm.b + 4}" y1="${topo - 14}" y2="${topo - 14}"/><line class="gf-tab-pm" x1="${pm.b + 4}" x2="${pm.b + 4}" y1="${topo - 17}" y2="${topo - 11}"/>` : ''}`; pm = null; } };
+      evs.forEach((e, i) => {
+        if (P[i] < ini - 1e-9 || P[i] >= fim - 1e-9) return;
+        if (e.t === 'pm') { const xx = x(P[i]); if (pm) pm.b = xx; else pm = { a: xx, b: xx }; }
+        else if ((e.n || []).length) fechaPm();
+      });
+      fechaPm();
+      // barras das notas curtas que dividem o mesmo tempo
+      grupos.filter(g => P[g[0]] >= ini - 1e-9 && P[g[0]] < fim - 1e-9).forEach(g => {
+        const fim1 = topo + esp * 5 + 26, xs = g.map(i => x(P[i]));
+        s += `<line class="gf-ritmo-b" x1="${xs[0]}" x2="${xs[xs.length - 1]}" y1="${fim1}" y2="${fim1}"/>`;
+        // segunda barra entre semicolcheias vizinhas; a semicolcheia isolada ganha um toco virado para a vizinha
+        g.forEach((i, j) => {
+          if (barras(evs[i].d) < 2) return;
+          const viz = j + 1 < g.length && barras(evs[g[j + 1]].d) >= 2;
+          if (viz) s += `<line class="gf-ritmo-b" x1="${xs[j]}" x2="${xs[j + 1]}" y1="${fim1 - 4}" y2="${fim1 - 4}"/>`;
+          else if (!(j > 0 && barras(evs[g[j - 1]].d) >= 2)) { const dx = j + 1 < g.length ? 6 : -6; s += `<line class="gf-ritmo-b" x1="${xs[j]}" x2="${xs[j] + dx}" y1="${fim1 - 4}" y2="${fim1 - 4}"/>`; }
+        });
+        if (g.some(i => Math.abs(evs[i].d * 3 - Math.round(evs[i].d * 3)) < 1e-6 && Math.abs(evs[i].d * 4 - Math.round(evs[i].d * 4)) > 1e-6)) s += `<text class="gf-tab-c" x="${(xs[0] + xs[xs.length - 1]) / 2}" y="${fim1 + 11}" text-anchor="middle">3</text>`;
       });
       s += '</svg>';
       html += s;
@@ -164,7 +206,7 @@ const DESENHO = (() => {
     }
     for (let c = 0; c < 6; c++) {
       const n = f.notas.find(x => x[0] === c);
-      if (!n) { if (!p || true) s += `<text class="gf-diag-x" x="${cxp(c)}" y="${mt - (p ? 4 : 9)}">×</text>`; continue; }
+      if (!n) { s += `<text class="gf-diag-x" x="${cxp(c)}" y="${mt - (p ? 4 : 9)}">×</text>`; continue; }
       if (n[1] === 0) { s += `<circle class="gf-diag-o" cx="${cxp(c)}" cy="${mt - (p ? 6 : 12)}" r="${p ? 2.5 : 5}"/>`; continue; }
       const y = mt + (n[1] - ini + .5) * eh;
       s += `<circle class="gf-diag-n" cx="${cxp(c)}" cy="${y}" r="${r}"/>`;
