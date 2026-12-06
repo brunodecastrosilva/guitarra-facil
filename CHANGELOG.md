@@ -3,11 +3,16 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.8.1 · 2026-12-06
+
+- No fim do treino, "Ainda não" e "Saiu limpo" estavam colados um no outro; agora têm 8 px entre si, para não tocar
+  num querendo o outro (crítica das telas depois de prontas).
+
 ## 0.8.0 · 2026-12-06
 
 Remodelagem do fluxo inteiro, pedida pelo Bruno: "E se eu quiser só abrir o app e tocar qualquer coisa? Tem muitos
 botões e muitos caminhos." Do app aberto ao som, eram 3 a 4 toques e uma escolha; agora é um toque. A navegação caiu de
-10 destinos para 5, e cada função ficou num lugar só (Anexo IX, Art. 64-B).
+10 destinos para 6 (sem contar os Ajustes), com o Tocar no centro, e cada função ficou num lugar só (Anexo IX, Art. 64-B).
 
 - **Abra e toque:** o Início mostra o treino de agora, o primeiro da sessão de hoje que ainda não foi tocado, desenhado no braço em pista, com o botão Tocar. Um toque abre o palco e o som começa (com a contagem, se estiver ligada). "Outro" troca o treino de agora por outro da mesma etapa. A sessão de hoje se monta sozinha ao abrir o app; antes era preciso tocar em "Ver a sessão de hoje", depois em Começar, e o primeiro item era um alongamento de 2 minutos sem som.
 - **Tocar no centro da barra:** a barra de baixo passa a ser a do Kit (KitFacil.nav.barra), com Início, Treinos, o Tocar no centro, Explorar e Mais (Regras do app, Art. 5º, novo texto). No computador, "Tocar agora" fica no alto do trilho, e Mais e Ajustes, no pé. O Mais é uma tela: Afinador, Metrônomo, Progresso e os Ajustes por último.

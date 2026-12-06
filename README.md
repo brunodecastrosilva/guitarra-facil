@@ -8,7 +8,7 @@ tablatura correndo por baixo da linha de leitura. Cor de começar: a da válvula
 Fluxo (0.8.0): abra e toque. O Início mostra o treino de agora no braço, e um toque no Tocar (no Início ou no centro da
 barra de baixo) abre o palco com o som já começando.
 
-**Fase de testes** · versão 0.8.0 · Kit Fácil 0.9.2 · <https://brunodecastrosilva.github.io/guitarra-facil/>
+**Fase de testes** · versão 0.8.1 · Kit Fácil 0.9.2 · <https://brunodecastrosilva.github.io/guitarra-facil/>
 
 O app faz parte do Projeto Fácil. O [Código do Projeto Fácil](comum/CODIGO.md) e os [Anexos](comum/ANEXOS.md) têm
 precedência sobre este README.

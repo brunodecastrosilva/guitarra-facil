@@ -260,5 +260,7 @@ h3.gf-h3{font:800 var(--kf-t-cartao)/1.2 var(--kf-font-display);margin:4px 0 0;l
 .gf-estrela:focus-visible{outline:2.5px solid var(--kf-focus);outline-offset:-2px}
 #fim{outline:none}
 #fim:focus-visible .kf-faixa{box-shadow:0 0 0 2.5px var(--kf-focus)}
+/* fim do treino: "Ainda não" e "Saiu limpo" lado a lado, separados, para não tocar no errado */
+#fim .kf-faixa-acao{display:flex;flex-wrap:wrap;gap:8px}
 /* Tocar livre: as luzes do tempo em cima do braço */
 .gf-livre{align-items:stretch;gap:12px;padding-top:16px}
