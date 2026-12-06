@@ -5,7 +5,7 @@ import { preparar, aparelho, RAIZ } from '../comum/testes/ambiente.mjs';
 
 const SAIDA = RAIZ + '/revisao-visual/';
 const TELAS = [[360, 740], [390, 844], [820, 1180], [1440, 900]];
-const ROTAS = ['inicio', 'treinos', 'explorar', 'estudio', 'afinador', 'metronomo', 'bateria', 'biblioteca', 'acordes', 'progresso', 'ajustes', 'sessao', 'treino/0004', 'treino/0030', 'treino/b-greensleeves'];
+const ROTAS = ['inicio', 'treinos', 'explorar', 'mais', 'livre', 'afinador', 'metronomo', 'progresso', 'ajustes', 'sessao', 'treino/0004', 'treino/0030', 'treino/b-greensleeves'];
 
 await mkdir(SAIDA, { recursive: true });
 const amb = await preparar();

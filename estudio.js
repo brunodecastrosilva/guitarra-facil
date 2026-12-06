@@ -1,5 +1,5 @@
-/* Guitarra Fácil · Estúdio: ideias e riffs escritos pelo braço, com duração, pausas, acordes e técnicas, para ouvir,
-   treinar e variar. As ideias são de uso pessoal (inclusive trechos tirados de ouvido) e ficam no aparelho e na nuvem
+/* Guitarra Fácil · ideias (o antigo Estúdio, desde a 0.8.0 na guia Ideias de Treinos): riffs escritos pelo braço, com
+   duração, pausas, acordes e técnicas, para ouvir, treinar e variar. As ideias são de uso pessoal (inclusive trechos tirados de ouvido) e ficam no aparelho e na nuvem
    da própria pessoa, se a sincronização estiver ligada. */
 'use strict';
 
@@ -18,8 +18,8 @@ const ESTUDIO = (() => {
   }
   function comoExercicio(i) {
     const evs = (i.evs || []).length ? i.evs : [{ d: 4, n: [] }];
-    return { id: 'i-' + i.id, num: null, objetivo: `Tocar a ideia "${i.nome}"`, nome: i.nome, familia: 'estudio', tecnica: 'Estúdio', competencia: null, nivel: 0, mao: 'ambas',
-      bpm: { ini: i.bpm || 80, meta: i.bpm || 80 }, compasso: i.compasso || 4, partes: partes(evs, i.compasso || 4), evs, dica: 'Ideia sua, do Estúdio. Ajuste o andamento e repita até sair limpo.', tipo: 'tocar' };
+    return { id: 'i-' + i.id, num: null, objetivo: `Tocar a ideia "${i.nome}"`, nome: i.nome, familia: 'estudio', tecnica: 'Ideia', competencia: null, nivel: 0, mao: 'ambas',
+      bpm: { ini: i.bpm || 80, meta: i.bpm || 80 }, compasso: i.compasso || 4, partes: partes(evs, i.compasso || 4), evs, dica: 'Ideia sua. Ajuste o andamento e repita até sair limpo.', tipo: 'tocar' };
   }
   function nova({ evs = [], nome } = {}) {
     // o número segue o maior já usado: com ideias apagadas, a contagem repetia nomes
@@ -29,17 +29,12 @@ const ESTUDIO = (() => {
   const resumo = i => { const t = CATALOGO.total(i.evs || []), ev = i.evs || [], pausas = ev.filter(e => !(e.n || []).length).length;
     return `${[plural(ev.length - pausas, 'nota', 'notas'), pausas ? plural(pausas, 'pausa', 'pausas') : ''].filter(Boolean).join(' e ')} · ${plural(Math.ceil(t / (i.compasso || 4)) || 0, 'compasso', 'compassos')} · ${i.bpm} bpm`; };
 
-  TELAS.estudio = {
-    titulo: 'Estúdio', principal: true,
-    sub: 'Suas ideias e riffs, escritos no braço, para ouvir e treinar.',
-    criar: { rotulo: 'Nova ideia', attrs: 'data-nova-ideia' },
-    html() {
-      const L = DADOS.ideias();
-      return L.length ? `<ul class="gf-lista">${L.map(i => `<li><button type="button" class="gf-linha" data-ir="ideia/${esc(i.id)}"><span class="gf-linha-tx"><b>${esc(i.nome)}</b><small>${esc(resumo(i))} · editada em ${esc(dataCurta(i.t))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
-        : KitFacil.ui.vazio({ titulo: 'Nenhuma ideia ainda', texto: 'Toque em <b>Nova ideia</b> e escreva notas tocando no braço. Trechos tirados de ouvido também ficam aqui, só para você.' });
-    },
-    ligar() {},
-  };
+  /* a guia Ideias de Treinos: uma ideia por linha e, no fim da lista, a linha de criar (Art. 64) */
+  function listaHTML() {
+    const L = DADOS.ideias(), criar = KitFacil.ui.adicionar({ rotulo: 'Nova ideia', attrs: 'data-nova-ideia' });
+    return L.length ? `<ul class="gf-lista" id="lista-ideias">${L.map(i => `<li><button type="button" class="gf-linha" data-ir="ideia/${esc(i.id)}"><span class="gf-linha-tx"><b>${esc(i.nome)}</b><small>${esc(resumo(i))} · editada em ${esc(dataCurta(i.t))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>${criar}`
+      : KitFacil.ui.vazio({ titulo: 'Nenhuma ideia ainda', texto: 'Toque em <b>Nova ideia</b> e escreva notas tocando no braço. Trechos tirados de ouvido também ficam aqui, só para você.' }) + criar;
+  }
   document.addEventListener('click', e => { if (e.target.closest('[data-nova-ideia]')) { const i = nova(); APP.ir('ideia/' + i.id); } });
 
   TELAS.ideia = {
@@ -47,7 +42,7 @@ const ESTUDIO = (() => {
     titulo: ([id]) => (DADOS.ideia(id) || {}).nome || 'Ideia',
     html([id]) {
       const i = DADOS.ideia(id);
-      if (!i) return KitFacil.ui.vazio({ titulo: 'Ideia não encontrada', texto: 'Ela pode ter sido apagada em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="estudio">Voltar ao Estúdio</button>' });
+      if (!i) return KitFacil.ui.vazio({ titulo: 'Ideia não encontrada', texto: 'Ela pode ter sido apagada em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="treinos">Ver as ideias</button>' });
       const [de, ate] = ED.regiao ? [12, 22] : [0, 12];
       const ultimo = i.evs[i.evs.length - 1], marcadas = ultimo ? (ultimo.n || []).map(([c, k]) => ({ c, k, tipo: 'escolhida', rot: TEORIA.nome(TEORIA.pcDe(c, k, afin()), notacao()) })) : [];
       return `<div class="gf-campo"><label class="kf-rotulo" for="id-nome">Nome</label><input id="id-nome" class="kf-entrada" maxlength="60" value="${esc(i.nome)}"></div>
@@ -109,7 +104,7 @@ const ESTUDIO = (() => {
           corpo: `<ul class="kf-mais-lista">${[['duplicar', 'Duplicar'], ['subir', 'Transpor meio tom acima'], ['descer', 'Transpor meio tom abaixo'], ['inverter', 'Tocar ao contrário (variação)'], ['apagar', 'Apagar a ideia']].map(([a, t]) => `<li><button type="button" class="kf-aj-item" data-ideia="${a}"><span class="kf-aj-tx"><b>${t}</b></span></button></li>`).join('')}</ul>`,
           aoMontar: d => d.querySelectorAll('[data-ideia]').forEach(b => b.onclick = () => {
             const a = b.dataset.ideia;
-            if (a === 'apagar') { KitFacil.dialogo.confirmar({ titulo: 'Apagar a ideia?', texto: `"${i.nome}" sai deste aparelho e da nuvem. Não dá para desfazer.`, ok: 'Apagar', perigo: true, aoConfirmar: () => { DADOS.apagarIdeia(i.id); KitFacil.avisar('Ideia apagada.'); APP.ir('estudio'); } }); return; }
+            if (a === 'apagar') { KitFacil.dialogo.confirmar({ titulo: 'Apagar a ideia?', texto: `"${i.nome}" sai deste aparelho e da nuvem. Não dá para desfazer.`, ok: 'Apagar', perigo: true, aoConfirmar: () => { DADOS.apagarIdeia(i.id); KitFacil.avisar('Ideia apagada.'); FILTRO.aba = 'ideias'; APP.ir('treinos'); } }); return; }
             KitFacil.dialogo.fechar(true);
             const copia = JSON.parse(JSON.stringify(i.evs));
             if (a === 'duplicar') { const n = nova({ evs: copia, nome: `${i.nome} (cópia)` }); n.bpm = i.bpm; DADOS.salvarIdeia(n); APP.ir('ideia/' + n.id); return; }
@@ -123,5 +118,5 @@ const ESTUDIO = (() => {
     // ideia que sai da tela sem nenhuma nota não fica guardada: antes, cada toque em Nova ideia deixava uma vazia na lista
     sair() { TOCADOR.parar(); ED.tocando = false; const i = DADOS.ideia(ULTIMA_IDEIA); if (i && !(i.evs || []).length) DADOS.apagarIdeia(i.id); },
   };
-  return { comoExercicio, nova };
+  return { comoExercicio, nova, listaHTML };
 })();

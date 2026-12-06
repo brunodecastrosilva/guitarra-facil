@@ -5,8 +5,10 @@ trabalhando juntos. Identidade: pedal de efeito vermelho sobre grafite de amplif
 Big Shoulders Display. Ideia visual (0.7.0): o palco, um fundo escuro igual nos dois temas onde ficam todo braço, toda
 tablatura e o painel das ferramentas, com a nota que soa acesa em vermelho; no treino, o braço inclinado em pista e a
 tablatura correndo por baixo da linha de leitura. Cor de começar: a da válvula acesa, `#FF9A3C` com texto `#1E1206`.
+Fluxo (0.8.0): abra e toque. O Início mostra o treino de agora no braço, e um toque no Tocar (no Início ou no centro da
+barra de baixo) abre o palco com o som já começando.
 
-**Fase de testes** · versão 0.7.0 · Kit Fácil 0.9.1 · <https://brunodecastrosilva.github.io/guitarra-facil/>
+**Fase de testes** · versão 0.8.0 · Kit Fácil 0.9.2 · <https://brunodecastrosilva.github.io/guitarra-facil/>
 
 O app faz parte do Projeto Fácil. O [Código do Projeto Fácil](comum/CODIGO.md) e os [Anexos](comum/ANEXOS.md) têm
 precedência sobre este README.
@@ -15,18 +17,21 @@ precedência sobre este README.
 
 | Navegação | Tela | Para quê |
 |---|---|---|
-| Barra de baixo | Início | sessão de hoje, próximo passo, continuar, semana, favoritos e caminho do iniciante |
-| Barra de baixo | Treinos | catálogo por número e objetivo, com busca, nível, competência e mão; favoritos |
-| Barra de baixo | Explorar | o braço como laboratório: notas, escalas, acordes, intervalos e modo livre, com som |
-| Barra de baixo | Estúdio | ideias escritas no braço, para ouvir, treinar e variar |
-| Mais | Afinador, Metrônomo, Bateria | ferramentas |
-| Mais | Biblioteca | obras em domínio público e riffs originais |
-| Mais | Acordes | 161 formas com diagrama, notas, fórmula e som |
+| Barra de baixo | Início | o treino de agora, no braço, com Tocar e Outro; Tocar livre, Sessão de hoje e Esta semana |
+| Barra de baixo, no centro | Tocar | começa o treino de agora de qualquer tela (no computador, "Tocar agora" no alto do trilho) |
+| Barra de baixo | Treinos | Exercícios (busca e nível), Músicas (domínio público e riffs originais) e Ideias; favoritos no alto de cada guia |
+| Barra de baixo | Explorar | o braço como laboratório: Notas (e intervalos), Escalas, Acordes (formas e janela de cada acorde) e Montar |
+| Barra de baixo | Mais | Afinador, Metrônomo, Progresso e Ajustes, nessa ordem |
+| Mais | Afinador, Metrônomo | ferramentas |
 | Mais | Progresso | semana, competências, histórico e metas |
 | Mais | Ajustes | as oito guias comuns e a guia própria Prática |
-| Interna | Treino | roteiro (partes desenhadas, ouvir a parte), palco (braço e tablatura com o som) e fim (saiu limpo?) |
-| Interna | Sessão de hoje | as cinco etapas, editáveis, e o Começar no pé |
-| Interna | Ideia | o editor do Estúdio |
+| Interna | Treino | o palco (tablatura que corre, braço em pista, andamento), as Partes (cada parte desenhada, com ouvir) e o fim na própria tela (saiu limpo?, subir 5 bpm, Próximo) |
+| Interna | Sessão de hoje | as cinco etapas, editáveis, o tempo disponível e o Começar no pé |
+| Interna | Tocar livre | bateria e escala no braço, para improvisar |
+| Interna | Ideia | o editor de ideias (o antigo Estúdio) |
+
+Endereços das telas que saíram na 0.8.0 levam ao lugar novo: `#/biblioteca` e `#/estudio` a Treinos (Músicas e
+Ideias), `#/acordes` ao Explorar (Acordes) e `#/bateria` ao Tocar livre.
 
 Nas telas internas, a barra de cima tem voltar, título, nuvem e balão, e as ações ficam na barra de baixo da tela, no
 lugar da navegação (Código, Arts. 58 e 64).
@@ -69,13 +74,14 @@ Não há etapa de build: HTML, CSS e JavaScript clássicos, carregados em ordem 
 | `index.html`, `estilo.css` | moldura e cores do app |
 | `base.js` | versão, atalhos e ícones |
 | `teoria.js`, `formas.js` | notas, afinações, intervalos, escalas, acordes e formas de acorde |
-| `som.js`, `tocador.js` | gravações FluidR3 e o tempo (trechos, metrônomo e bateria) |
+| `som.js`, `tocador.js` | gravações FluidR3 e o tempo (trechos, metrônomo e bateria do Tocar livre) |
 | `braco.js` | desenhos: braço, parte com setas e dedos, tablatura com ritmo e diagrama de acorde |
 | `exercicios.js`, `biblioteca.js` | catálogo e obras |
 | `dados.js` | o que fica guardado e a junção com a nuvem |
-| `telas.js`, `treino.js`, `explorar.js`, `estudio.js`, `ferramentas.js` | telas |
+| `telas.js` | Início (o treino de agora), Treinos, Progresso, a sessão de hoje e as peças comuns |
+| `treino.js`, `explorar.js`, `estudio.js`, `ferramentas.js` | palco do treino e sessão, Explorar, ideias, e Afinador, Metrônomo e Tocar livre |
 | `guia.js` | guia em dois níveis |
-| `app.js` | rotas, navegação, Ajustes e ligação com o Kit |
+| `app.js` | rotas (e os endereços antigos), navegação do Kit com o Tocar no centro, a tela Mais, Ajustes e ligação com o Kit |
 | `comum/` | Kit Fácil (versão em `comum/LEIAME.md`), igual nos quatro apps |
 | `tests/` | testes do app |
 

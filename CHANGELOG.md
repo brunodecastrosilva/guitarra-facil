@@ -3,6 +3,24 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.8.0 · 2026-12-06
+
+Remodelagem do fluxo inteiro, pedida pelo Bruno: "E se eu quiser só abrir o app e tocar qualquer coisa? Tem muitos
+botões e muitos caminhos." Do app aberto ao som, eram 3 a 4 toques e uma escolha; agora é um toque. A navegação caiu de
+10 destinos para 5, e cada função ficou num lugar só (Anexo IX, Art. 64-B).
+
+- **Abra e toque:** o Início mostra o treino de agora, o primeiro da sessão de hoje que ainda não foi tocado, desenhado no braço em pista, com o botão Tocar. Um toque abre o palco e o som começa (com a contagem, se estiver ligada). "Outro" troca o treino de agora por outro da mesma etapa. A sessão de hoje se monta sozinha ao abrir o app; antes era preciso tocar em "Ver a sessão de hoje", depois em Começar, e o primeiro item era um alongamento de 2 minutos sem som.
+- **Tocar no centro da barra:** a barra de baixo passa a ser a do Kit (KitFacil.nav.barra), com Início, Treinos, o Tocar no centro, Explorar e Mais (Regras do app, Art. 5º, novo texto). No computador, "Tocar agora" fica no alto do trilho, e Mais e Ajustes, no pé. O Mais é uma tela: Afinador, Metrônomo, Progresso e os Ajustes por último.
+- **Tocar livre (no lugar da Bateria):** bateria e escala no braço, para improvisar. Escolha o tom, a escala e o ritmo; as notas da escala ficam marcadas em seis casas a partir da tônica, sem rolar de lado, e tocar numa casa toca a nota com a bateria correndo.
+- **Treino direto no palco:** o treino abre na tablatura que corre e no braço em pista, com Começar, o andamento e Partes na barra. As partes desenhadas, com "Ouvir esta parte", ficam em Partes (Regras do app, Art. 7º, novo texto). Antes, todo treino abria no roteiro e só depois de Começar ia ao palco. O favorito virou a estrela ao lado do título.
+- **Fim do treino sem janela:** quando o som para, "Saiu limpo?" aparece na própria tela, com Ainda não e Saiu limpo; responder é opcional. Saiu limpo abaixo da meta, o mesmo lugar oferece subir 5 bpm. Na sessão, Próximo começa o treino seguinte, e o Voltar leva ao Início. Antes, uma janela perguntava, a tela trocava para uma tela de fim e o próximo abria no roteiro.
+- **Treinos em três guias:** Exercícios (busca e nível), Músicas (a antiga Biblioteca) e Ideias (o antigo Estúdio, com a linha Nova ideia no fim da lista). Os favoritos aparecem no alto da guia do seu tipo. Os filtros de competência e de mão saíram da tela; a competência chega pelo Progresso, com uma faixa para mostrar todos.
+- **Explorar em quatro guias, que cabem no celular:** Notas (com os intervalos), Escalas, Acordes (com as formas para tocar e a janela de cada acorde, que antes tinham tela própria) e Montar (o antigo Livre: marque as casas e o app diz o acorde). Antes eram cinco guias, e a última ficava escondida em 390 px.
+- **Início enxuto:** saíram Próximo passo, Continuar, Favoritos, a semana em barras e o Caminho do iniciante, que repetiam a sessão, Treinos e o Progresso. Ficam três linhas: Tocar livre, Sessão de hoje e Esta semana.
+- **Endereços antigos:** Biblioteca, Estúdio, Acordes e Bateria levam ao lugar novo; atalhos e links guardados continuam valendo.
+- **Guia novo:** os passos do Completo apontavam para botões que não existiam mais desde a 0.6.0 (o tempo de 20 min no Início, as etapas fechadas da sessão); o guia foi reescrito para o fluxo novo, e a apresentação também.
+- **Kit Fácil 0.9.2** (a janela que fecha mantém o realce de marcado e escolhido).
+
 ## 0.7.0 · 2026-12-06
 
 O app ganha um visual próprio, pedido pelo Bruno: o palco. A ideia veio do estudo de vídeos de solos tocados num braço em

@@ -12,7 +12,7 @@
   --gf-vermelho:#C8231A; --gf-vermelho-tx:#A81C14; --gf-vermelho-suave:#F7E1DF;
   --gf-madeira:#2D241F; --gf-traste:#B9B9C1; --gf-corda:#DCD6C8; --gf-marca:#E9E4D9; --gf-pestana:#EFEAE0;
   --gf-nota:#F4F4F6; --gf-nota-tx:#141417; --gf-seta:#FF7A6E;
-  --kf-comecar:#FF9A3C; --kf-comecar-ink:#1E1206;
+  --kf-comecar:#FF9A3C; --kf-comecar-ink:#1E1206; --gf-estrela:#A8540A;
   /* o palco: as mesmas cores nos dois temas */
   --gf-cena:#141418; --gf-cena-luz:#25252C; --gf-cena-2:#1E1E24; --gf-cena-linha:#34343C; --gf-cena-ink:#F2F2F5; --gf-cena-muted:#A6A6B0;
   --gf-led:#E5281C; --gf-led-tx:#FF7A6E;
@@ -23,7 +23,7 @@
   --kf-ink:#F2F2F5; --kf-muted:#A6A6B0;
   --kf-accent:#DADADF; --kf-accent-ink:#18181B; --kf-accent-soft:#2E2E35; --kf-accent-texto:#E6E6EA;
   --kf-focus:#E6E6EA; --kf-scrim:rgba(0,0,0,.64); --kf-shadow:0 10px 30px rgba(0,0,0,.5);
-  --gf-vermelho:#D7281D; --gf-vermelho-tx:#FF7A6E; --gf-vermelho-suave:#3A1916;
+  --gf-vermelho:#D7281D; --gf-vermelho-tx:#FF7A6E; --gf-vermelho-suave:#3A1916; --gf-estrela:#FF9A3C;
 }}
 :root[data-theme="dark"]{
   color-scheme:dark;
@@ -31,7 +31,7 @@
   --kf-ink:#F2F2F5; --kf-muted:#A6A6B0;
   --kf-accent:#DADADF; --kf-accent-ink:#18181B; --kf-accent-soft:#2E2E35; --kf-accent-texto:#E6E6EA;
   --kf-focus:#E6E6EA; --kf-scrim:rgba(0,0,0,.64); --kf-shadow:0 10px 30px rgba(0,0,0,.5);
-  --gf-vermelho:#D7281D; --gf-vermelho-tx:#FF7A6E; --gf-vermelho-suave:#3A1916;
+  --gf-vermelho:#D7281D; --gf-vermelho-tx:#FF7A6E; --gf-vermelho-suave:#3A1916; --gf-estrela:#FF9A3C;
 }
 *{box-sizing:border-box}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -100,17 +100,6 @@ body.gf-interna .kf-nav{display:none}
 .gf-painel .gf-numero{color:var(--gf-cena-ink)}
 .gf-painel .gf-numero small{color:var(--gf-cena-muted)}
 .gf-pulsos li.gf-forte{width:20px;height:20px}
-
-/* seções que abrem e fecham (a seção do Kit, Art. 70) */
-details.gf-secao{background:var(--kf-surface);border-radius:var(--kf-r-cartao);box-shadow:inset 0 0 0 1px var(--kf-line)}
-details.gf-secao>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;min-height:56px;cursor:pointer}
-details.gf-secao>summary::-webkit-details-marker{display:none}
-details.gf-secao>summary .gf-secao-t{flex:1;min-width:0;font:800 var(--kf-t-cartao)/1.25 var(--kf-font-display);letter-spacing:.01em}
-details.gf-secao>summary small{color:var(--kf-muted);font-size:var(--kf-t-apoio);white-space:nowrap}
-details.gf-secao>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--kf-muted);border-bottom:2px solid var(--kf-muted);transform:rotate(45deg);margin:-4px 4px 0;flex:none}
-details.gf-secao[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
-details.gf-secao>summary:focus-visible{outline:2.5px solid var(--kf-focus);outline-offset:-3px;border-radius:var(--kf-r-cartao)}
-.gf-secao-in{padding:0 12px 14px}
 
 /* braço */
 .gf-cena,.gf-figura,.gf-tab-pilha{background:radial-gradient(130% 90% at 50% 0%,var(--gf-cena-luz) 0%,var(--gf-cena) 62%);color:var(--gf-cena-ink);border-radius:var(--kf-r-cartao);box-shadow:inset 0 0 0 1px var(--gf-cena-linha)}
@@ -246,3 +235,30 @@ h3.gf-h3{font:800 var(--kf-t-cartao)/1.2 var(--kf-font-display);margin:4px 0 0;l
 .gf-acao-linha{flex:none;width:48px;border:0;border-left:1px solid var(--kf-line);background:none;color:var(--kf-muted);display:grid;place-items:center;cursor:pointer}
 .gf-acao-linha:hover{background:var(--kf-surface-2);color:var(--kf-ink)}
 .gf-acao-linha:focus-visible{outline:2.5px solid var(--kf-focus);outline-offset:-3px}
+
+/* 0.8.0 · abra e toque */
+/* trilho do computador: a lista ocupa a altura, para Mais e Ajustes ficarem no pé */
+.gf-trilho-lista{display:flex;flex-direction:column;gap:2px;flex:1}
+/* Início: o palco do treino de agora, com o Tocar */
+.gf-agora{gap:8px;padding:16px 14px}
+.gf-agora-rot{margin:0;font:700 12.5px/1.3 var(--kf-font);letter-spacing:.06em;text-transform:uppercase;color:var(--gf-led-tx)}
+.gf-agora .gf-figura{margin:2px 0}
+.gf-agora-acoes{display:flex;gap:10px;margin-top:4px}
+.gf-agora-acoes > .kf-btn{flex:1 1 0;min-width:0}
+.gf-agora-acoes > .kf-comecar{flex:1.6 1 0;min-height:54px;font-size:18px}
+.gf-agora-acoes .kf-i{width:22px;height:22px}
+/* linhas com ícone (os três caminhos do Início) */
+.gf-linha-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--kf-accent-soft);color:var(--kf-accent-texto);flex:none}
+.gf-linha .gf-linha-ic .kf-i{width:22px;height:22px;color:inherit}
+/* treino: título com a estrela de favorito ao lado */
+.gf-treino-cab{display:flex;align-items:flex-start;gap:8px}
+.gf-treino-cab > .gf-pilha{flex:1;gap:4px}
+.gf-estrela{flex:none;width:44px;height:44px;margin:-4px -6px 0 0;border:0;border-radius:12px;background:none;color:var(--kf-muted);display:grid;place-items:center;cursor:pointer}
+.gf-estrela .kf-i{width:24px;height:24px}
+.gf-estrela:hover{background:var(--kf-surface-2)}
+.gf-estrela[aria-pressed="true"]{color:var(--gf-estrela)}
+.gf-estrela:focus-visible{outline:2.5px solid var(--kf-focus);outline-offset:-2px}
+#fim{outline:none}
+#fim:focus-visible .kf-faixa{box-shadow:0 0 0 2.5px var(--kf-focus)}
+/* Tocar livre: as luzes do tempo em cima do braço */
+.gf-livre{align-items:stretch;gap:12px;padding-top:16px}

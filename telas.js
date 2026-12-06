@@ -1,4 +1,4 @@
-/* Guitarra Fácil · telas principais: Início, Treinos, Biblioteca, Acordes e Progresso, e as peças comuns das telas.
+/* Guitarra Fácil · telas principais: Início, Treinos e Progresso, a sessão de hoje, o treino de agora e as peças comuns.
    Cada tela é { titulo, sub, principal, html(args), ligar(raiz, args), acoes?(args), sair?() }; o app.js monta a moldura. */
 'use strict';
 
@@ -31,8 +31,6 @@ function linhaEx(ex, { rota, extra = '', titulo } = {}) {
   return `<li><button type="button" class="gf-linha" data-ir="${esc(rota || 'treino/' + ex.id)}">
     ${num ? `<span class="gf-num">${num}</span>` : ''}<span class="gf-linha-tx"><b>${semQuebra(titulo || ex.objetivo)}</b><small>${esc(subEx(ex))}</small>${seloEx(ex.id)}${extra}</span>${ICONE.seta}</button></li>`;
 }
-const secao = (titulo, corpo, { aberta = true, resumo = '', attrs = '' } = {}) =>
-  `<details data-kf-secao class="gf-secao" ${aberta ? 'open' : ''} ${attrs}><summary><span class="gf-secao-t">${esc(titulo)}</span>${resumo ? `<small data-kf-secao-resumo>${esc(resumo)}</small>` : ''}</summary><div class="gf-pilha gf-secao-in">${corpo}</div></details>`;
 const dados = pares => `<dl class="kf-dados">${pares.map(([r, v]) => `<div><dt>${esc(r)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 /* segmento do Kit; a opção pode ter um nome completo para o leitor de tela quando o texto visível é curto */
 const segmento = (nome, rotulo, opcoes, atual) => `<div class="gf-campo"><span class="kf-rotulo" id="seg-${nome}">${esc(rotulo)}</span><div class="kf-seg" role="group" aria-labelledby="seg-${nome}">${opcoes.map(([v, t, longo]) =>
@@ -87,7 +85,7 @@ const SESSAO = (() => {
     // (antes a divisão contava os preparos como se repetissem, e a sessão de 20 min dava 16)
     const ids = etapas.flatMap(e => e.itens), fixo = ids.reduce((t, id) => { const ex = CATALOGO.porId(id) || {}; return t + (ex.tipo === 'preparo' ? ex.seg : 0); }, 0);
     const tocados = ids.filter(id => (CATALOGO.porId(id) || {}).tipo !== 'preparo').length;
-    return { dia: hojeISO(), minutos, etapas, pos: 0, alvo: Math.round(Math.max(60, minutos * 60 - fixo) / Math.max(1, tocados)) };
+    return { dia: hojeISO(), minutos, etapas, feitos: [], alvo: Math.round(Math.max(60, minutos * 60 - fixo) / Math.max(1, tocados)) };
   }
   function atual() {
     const a = DADOS.aparelho().sessao;
@@ -112,106 +110,130 @@ const SESSAO = (() => {
   return { ETAPAS, montar, atual, guardar, fila, duracao, trocar, voltas };
 })();
 
-/* ================= Início ================= */
+/* ---------- agora: o treino que o Tocar começa ----------
+   A sessão de hoje se monta sozinha ao abrir o app. O treino de agora é o primeiro com som que ainda não foi tocado
+   até o fim hoje; os preparos, sem som, ficam na lista da sessão. Com a sessão concluída, o agora é o treino principal. */
+const AGORA = (() => {
+  function sessao() {
+    let s = SESSAO.atual();
+    if (!s) { s = SESSAO.montar(DADOS.aparelho().minutosSessao || 20); SESSAO.guardar(s); }
+    return s;
+  }
+  const comSom = id => { const ex = DADOS.buscar(id); return ex && ex.tipo !== 'preparo' ? ex : null; };
+  const feitos = s => s.feitos || [];
+  const tocaveis = s => SESSAO.fila(s).filter(comSom);
+  /* { ex, n, total, feita }: n é a posição entre os treinos com som da sessão */
+  function atual(s = sessao()) {
+    const t = tocaveis(s); if (!t.length) return null;
+    let id = t.find(x => !feitos(s).includes(x)), feita = false;
+    if (!id) { const p = s.etapas.find(e => e.id === 'principal'); id = (p && p.itens.find(comSom)) || t[0]; feita = true; }
+    return { ex: comSom(id), n: t.indexOf(id) + 1, total: t.length, feita };
+  }
+  function posicao(id) { const s = SESSAO.atual(); if (!s) return null; const t = tocaveis(s), i = t.indexOf(id); return i < 0 ? null : { n: i + 1, total: t.length }; }
+  /* o próximo da sessão depois de id, ainda não tocado (os que ficaram para trás vêm por último) */
+  function proximo(id) {
+    const s = SESSAO.atual(); if (!s) return null;
+    const t = tocaveis(s), i = t.indexOf(id), ordem = [...t.slice(i + 1), ...t.slice(0, Math.max(0, i))];
+    const p = ordem.find(x => x !== id && !feitos(s).includes(x));
+    return p ? { id: p, n: t.indexOf(p) + 1, total: t.length } : null;
+  }
+  function feito(id) { const s = SESSAO.atual(); if (!s || !SESSAO.fila(s).includes(id) || feitos(s).includes(id)) return; s.feitos = [...feitos(s), id]; SESSAO.guardar(s); }
+  /* abre o palco do treino e o som começa: o toque da pessoa já liberou o áudio */
+  function tocar(id) {
+    if (!id) { const a = atual(); if (!a) { APP.ir('treinos'); return; } id = a.ex.id; }
+    const { nome, args } = APP.rota();
+    if (nome === 'treino' && args[0] === id && TREINO.ativo) return;
+    // de um treino para o seguinte, o endereço é trocado: o Voltar leva para onde a pessoa estava antes do primeiro
+    SOM.audio(); TREINO.auto = true; APP.ir(`treino/${id}/sessao`, { trocar: nome === 'treino' });
+  }
+  /* troca o treino de agora por outro da mesma etapa, que ainda não esteja na sessão */
+  function outro() {
+    const s = sessao(), a = atual(s); if (!a || a.feita) return false;
+    for (const e of s.etapas) { const i = e.itens.indexOf(a.ex.id); if (i >= 0) return SESSAO.trocar(s, e.id, i); }
+    return false;
+  }
+  return { sessao, atual, posicao, proximo, feito, tocar, outro, comSom };
+})();
+
+/* ================= Início: abra e toque ================= */
+/* o palco do treino de agora, com o braço em pista e o Tocar; embaixo, só três caminhos: tocar livre, a sessão e a semana */
+const linhaIr = (attrs, ic, titulo, sub) => `<li><button type="button" class="gf-linha" ${attrs}><span class="gf-linha-ic">${ic}</span><span class="gf-linha-tx"><b>${esc(titulo)}</b><small>${esc(sub)}</small></span>${ICONE.seta}</button></li>`;
 TELAS.inicio = {
   titulo: 'Início', principal: true,
-  sub: 'Seu próximo passo na guitarra.',
+  sub: 'Abra e toque: o treino de agora já está no braço.',
   html() {
-    const p = DADOS.perfil(), sem = DADOS.semana(), seq = DADOS.sequencia();
-    const minutosSessao = (SESSAO.atual() || {}).minutos || DADOS.aparelho().minutosSessao || 20;
-    const caminho = CATALOGO.CAMINHO.map(id => CATALOGO.porId(id));
-    const proximo = caminho.find(e => !DADOS.estadoEx(e.id).limpos);
-    const ultimo = DADOS.praticas()[0], exUlt = ultimo && DADOS.buscar(ultimo.ex);
-    const favs = DADOS.favoritos().map(DADOS.buscar).filter(Boolean).slice(0, 5);
-    const feitos = caminho.filter(e => DADOS.estadoEx(e.id).limpos).length;
-    const sessao = SESSAO.atual();
-    // no palco do Início, o primeiro treino com notas da sessão (ou o próximo passo), desenhado no braço em pista
-    const comNotas = e => e && e.tipo !== 'preparo' && e.partes && e.partes.length;
-    const palco = (sessao ? SESSAO.fila(sessao).slice(sessao.pos || 0).map(DADOS.buscar).find(comNotas) : null) || [proximo, ...caminho].find(comNotas);
-    return `
-      <section class="gf-cena" aria-labelledby="h-sessao">
-        <h2 class="gf-h" id="h-sessao">Sessão de hoje</h2>
-        <p class="gf-apoio">${sessao ? `${plural(SESSAO.fila(sessao).length, 'treino', 'treinos')} em ${minutosSessao} min, da preparação ao encerramento.` : `Preparação, aquecimento, treino principal, aplicação e encerramento, em ${minutosSessao} min. O tempo e os treinos se trocam na sessão.`}</p>
-        ${palco ? `<figure class="gf-figura gf-pista">${DESENHO.parte(palco.partes[0].evs, { canhoto: canhoto(), rotulo: `Primeira parte de #${palco.id}: a nota vermelha é onde começa e os números são os dedos` })}
-          <figcaption>${sessao ? 'Na sessão' : 'Próximo'}: #${esc(palco.id)} · ${esc(palco.objetivo)}</figcaption></figure>` : ''}
-        <button type="button" class="kf-btn kf-comecar" id="ver-sessao">${ICONE.play}${sessao && sessao.pos ? 'Continuar a sessão de hoje' : 'Ver a sessão de hoje'}</button>
-      </section>
-      ${p.nivel === 1 && proximo ? `<section class="gf-pilha" aria-labelledby="h-prox"><h2 class="gf-h" id="h-prox">Próximo passo</h2><ul class="gf-lista">${linhaEx(proximo)}</ul></section>` : ''}
-      ${exUlt ? `<section class="gf-pilha" aria-labelledby="h-cont"><h2 class="gf-h" id="h-cont">Continuar</h2><ul class="gf-lista">${linhaEx(exUlt)}</ul></section>` : ''}
-      <section class="gf-pilha" aria-labelledby="h-semana">
-        <h2 class="gf-h" id="h-semana">Esta semana</h2>
-        ${semanaHTML()}
-        <p class="gf-apoio">${sem.treinos ? `${minTxt(sem.seg)} de ${p.metaSemana} min · ${plural(seq, 'dia seguido', 'dias seguidos')} · ${plural(sem.limpos, 'treino limpo', 'treinos limpos')}` : `Nenhum treino nesta semana ainda. A meta é ${p.metaSemana} min.`}</p>
-        <button type="button" class="kf-btn kf-sec" data-ir="progresso">Ver o progresso</button>
-      </section>
-      ${favs.length ? `<section class="gf-pilha" aria-labelledby="h-fav"><h2 class="gf-h" id="h-fav">Favoritos</h2><ul class="gf-lista">${favs.map(e => linhaEx(e)).join('')}</ul></section>` : ''}
-      ${secao('Caminho do iniciante', `<p class="gf-apoio">Do primeiro toque às primeiras frases, em ${caminho.length} passos. Siga na ordem ou pule para onde quiser.</p><ol class="gf-lista" id="caminho">${caminho.map(e => linhaEx(e)).join('')}</ol>`, { aberta: p.nivel === 1, resumo: `${feitos} de ${caminho.length}` })}`;
+    const s = AGORA.sessao(), a = AGORA.atual(s), p = DADOS.perfil(), sem = DADOS.semana();
+    const nFeitos = (s.feitos || []).filter(AGORA.comSom).length;
+    const palco = a ? `<section class="gf-cena gf-agora" aria-labelledby="h-agora">
+        <p class="gf-agora-rot">${a.feita ? 'Sessão de hoje concluída: toque de novo o treino principal' : `Agora · ${a.n} de ${a.total} na sessão de hoje`}</p>
+        <h2 class="gf-h" id="h-agora">${semQuebra(a.ex.num ? a.ex.objetivo : a.ex.nome || a.ex.objetivo)}</h2>
+        <p class="gf-apoio">${esc(subEx(a.ex))}</p>
+        <figure class="gf-figura gf-pista">${DESENHO.parte(a.ex.partes[0].evs, { canhoto: canhoto(), rotulo: 'Começo do treino no braço: a nota vermelha é onde começa e os números são os dedos' })}</figure>
+        <div class="gf-agora-acoes">${a.feita ? '' : `<button type="button" class="kf-btn kf-sec" id="agora-outro" aria-label="Outro treino">${ICONE.sortear}Outro</button>`}<button type="button" class="kf-btn kf-comecar" id="agora-tocar">${ICONE.play}${a.feita ? 'Tocar de novo' : 'Tocar'}</button></div>
+      </section>` : '';
+    const semana = sem.treinos ? `${minTxt(sem.seg)} de ${p.metaSemana} min · ${plural(DADOS.sequencia(), 'dia seguido', 'dias seguidos')}` : `Nenhum treino ainda. A meta é ${p.metaSemana} min.`;
+    return `${palco}
+      <ul class="gf-lista" id="caminhos">
+        ${linhaIr('data-ir="livre"', ICONE.bateria, 'Tocar livre', 'Bateria e escala no braço, para improvisar')}
+        ${linhaIr('data-ir="sessao"', ICONE.sessao, 'Sessão de hoje', nFeitos ? `${nFeitos} de ${a ? a.total : 0} treinos feitos · ${s.minutos} min` : `${plural(a ? a.total : 0, 'treino', 'treinos')} em ${s.minutos} min, para ver e mudar`)}
+        ${linhaIr('data-ir="progresso"', ICONE.progresso, 'Esta semana', semana)}
+      </ul>`;
   },
   ligar(r) {
-    $('#ver-sessao', r).onclick = () => {
-      const m = DADOS.aparelho().minutosSessao || 20, s = SESSAO.atual();
-      if (!s || s.minutos !== m) SESSAO.guardar(SESSAO.montar(m));
-      APP.ir('sessao');
-    };
+    const t = $('#agora-tocar', r); if (t) t.onclick = () => AGORA.tocar();
+    const o = $('#agora-outro', r);
+    if (o) o.onclick = () => { if (AGORA.outro()) { APP.redesenhar(); KitFacil.avisar('Treino trocado.'); } else KitFacil.avisar('Não há outro treino para esta etapa.'); };
   },
 };
 
-/* ================= Treinos ================= */
-const FILTRO = { texto: '', nivel: '', competencia: '', mao: '', aba: 'todos', mostrar: 30 };
+/* ================= Treinos: exercícios, músicas e ideias ================= */
+/* três guias; os favoritos de cada uma ficam no alto dela. Competência só chega pelo Progresso (uma faixa mostra o filtro) */
+const FILTRO = { texto: '', nivel: '', competencia: '', aba: 'exercicios', mostrar: 30 };
+const favoritosDe = filtro => DADOS.favoritos().map(DADOS.buscar).filter(e => e && filtro(e));
+const secaoFavoritos = lista => lista.length ? `<section class="gf-pilha" aria-labelledby="h-fav"><h2 class="gf-h" id="h-fav">Favoritos</h2>
+  <ul class="gf-lista">${lista.map(e => linhaEx(e, { titulo: e.num ? undefined : e.nome })).join('')}</ul></section>` : '';
 TELAS.treinos = {
   titulo: 'Treinos', principal: true,
-  sub: 'Todos os exercícios, pelo número e pelo objetivo.',
+  sub: 'Exercícios, músicas e suas ideias.',
   html() {
-    const todos = CATALOGO.filtrar(FILTRO), favs = DADOS.favoritos().map(DADOS.buscar).filter(Boolean);
-    const lista = FILTRO.aba === 'favoritos' ? favs : todos;
-    return `
-      ${KitFacil.ui.abas({ itens: [['todos', 'Catálogo', CATALOGO.LISTA.length], ['favoritos', 'Favoritos', favs.length]], atual: FILTRO.aba, rotulo: 'Partes de Treinos', dado: 'aba-treinos' })}
-      ${FILTRO.aba === 'todos' ? `<div class="gf-pilha">
+    const abas = KitFacil.ui.abas({ itens: [['exercicios', 'Exercícios'], ['musicas', 'Músicas'], ['ideias', 'Ideias']], atual: FILTRO.aba, rotulo: 'Partes de Treinos', dado: 'aba-treinos' });
+    if (FILTRO.aba === 'musicas') {
+      const lista = (origem, titulo, apoio) => {
+        const obras = BIBLIOTECA.OBRAS.filter(o => o.origem === origem).map(o => BIBLIOTECA.comoExercicio(o.id));
+        return `<section class="gf-pilha" aria-labelledby="h-${origem}"><h2 class="gf-h" id="h-${origem}">${titulo}</h2><p class="gf-apoio">${apoio}</p>
+          <ul class="gf-lista">${obras.map(e => linhaEx(e, { titulo: e.nome })).join('')}</ul></section>`;
+      };
+      return `${abas}${secaoFavoritos(favoritosDe(e => e.familia === 'biblioteca'))}
+        ${lista('dominio', 'Domínio público', 'Temas de compositores e canções tradicionais, livres para tocar.')}
+        ${lista('original', 'Riffs originais', 'Riffs criados para o app, cada um para uma técnica.')}
+        ${KitFacil.ui.faixa({ tipo: 'dica', html: 'Tirou uma música de ouvido? Escreva em Ideias, só para você.', acao: '<button type="button" class="kf-btn kf-sec" data-ir-aba="ideias">Ir para Ideias</button>' })}`;
+    }
+    if (FILTRO.aba === 'ideias') return abas + ESTUDIO.listaHTML();
+    const todos = CATALOGO.filtrar(FILTRO);
+    return `${abas}${FILTRO.texto || FILTRO.nivel || FILTRO.competencia ? '' : secaoFavoritos(favoritosDe(e => e.num))}
+      <div class="gf-pilha">
         <div class="gf-campo"><label class="kf-rotulo" for="busca">Buscar</label><input id="busca" class="kf-entrada" type="search" placeholder="Número ou objetivo, por exemplo: 0030 ou escala" value="${esc(FILTRO.texto)}" autocomplete="off"></div>
         ${segmento('nivel', 'Nível', [['', 'Todos'], [1, 'Iniciante'], [2, 'Interm.', 'Intermediário'], [3, 'Avançado']], FILTRO.nivel)}
-        ${escolhaHTML('f-comp', 'Competência', [['', 'Todas'], ...CATALOGO.COMPETENCIAS], FILTRO.competencia)}
-        ${escolhaHTML('f-mao', 'Mão trabalhada', [['', 'As duas e cada uma'], ...Object.entries(CATALOGO.MAOS)], FILTRO.mao)}
+        ${FILTRO.competencia ? KitFacil.ui.faixa({ tipo: 'info', html: `Só os exercícios de ${esc(CATALOGO.nomeCompetencia(FILTRO.competencia).toLowerCase())}.`, acao: '<button type="button" class="kf-btn kf-sec" id="todas-comp">Mostrar todos</button>' }) : ''}
         <p class="gf-apoio" role="status">${plural(todos.length, 'exercício encontrado', 'exercícios encontrados')}</p>
-      </div>` : ''}
-      ${lista.length ? `<ul class="gf-lista" id="lista-treinos">${lista.slice(0, FILTRO.mostrar).map(e => linhaEx(e)).join('')}</ul>
-        ${lista.length > FILTRO.mostrar ? '<button type="button" class="kf-btn kf-sec" id="mais-treinos">Mostrar mais</button>' : ''}`
-        : FILTRO.aba === 'favoritos'
-          ? KitFacil.ui.vazio({ titulo: 'Nenhum favorito ainda', texto: 'Abra um treino e toque na estrela para guardá-lo aqui.' })
-          : KitFacil.ui.vazio({ titulo: 'Nenhum exercício com esses filtros', texto: 'Apague a busca ou escolha outro nível.' })}`;
+      </div>
+      ${todos.length ? `<ul class="gf-lista" id="lista-treinos">${todos.slice(0, FILTRO.mostrar).map(e => linhaEx(e)).join('')}</ul>
+        ${todos.length > FILTRO.mostrar ? '<button type="button" class="kf-btn kf-sec" id="mais-treinos">Mostrar mais</button>' : ''}`
+        : KitFacil.ui.vazio({ titulo: 'Nenhum exercício com essa busca', texto: 'Apague a busca ou escolha outro nível.' })}`;
   },
   ligar(r) {
-    const re = (foco) => { FILTRO.mostrar = 30; APP.redesenhar({ foco }); };
+    const re = foco => { FILTRO.mostrar = 30; APP.redesenhar({ foco }); };
     r.querySelectorAll('[data-aba-treinos]').forEach(b => b.onclick = () => { FILTRO.aba = b.dataset.abaTreinos; APP.redesenhar(); });
+    r.querySelectorAll('[data-ir-aba]').forEach(b => b.onclick = () => { FILTRO.aba = b.dataset.irAba; APP.redesenhar(); window.scrollTo(0, 0); });
     const busca = $('#busca', r);
     if (busca) { let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { FILTRO.texto = busca.value; re('#busca'); }, 250); }; }
     r.querySelectorAll('[data-seg-nivel]').forEach(b => b.onclick = () => { FILTRO.nivel = b.dataset.segNivel; re(); });
-    const fc = $('#f-comp', r); if (fc) fc.onchange = () => { FILTRO.competencia = fc.value; re(); };
-    const fm = $('#f-mao', r); if (fm) fm.onchange = () => { FILTRO.mao = fm.value; re(); };
+    const tc = $('#todas-comp', r); if (tc) tc.onclick = () => { FILTRO.competencia = ''; re(); };
     const mais = $('#mais-treinos', r); if (mais) mais.onclick = () => { FILTRO.mostrar += 30; APP.redesenhar(); };
   },
 };
 
-/* ================= Biblioteca ================= */
-/* doze obras: duas listas com título, em vez de um filtro (o nome "Domínio público" quebrava em duas linhas no
-   segmento, e cada riff original dizia "Original do app" duas vezes) */
-TELAS.biblioteca = {
-  titulo: 'Biblioteca', principal: true,
-  sub: 'Obras em domínio público e riffs originais para aplicar a técnica.',
-  html() {
-    const lista = (origem, titulo, apoio) => {
-      const obras = BIBLIOTECA.OBRAS.filter(o => o.origem === origem).map(o => BIBLIOTECA.comoExercicio(o.id));
-      return `<section class="gf-pilha" aria-labelledby="h-${origem}"><h2 class="gf-h" id="h-${origem}">${titulo}</h2><p class="gf-apoio">${apoio}</p>
-        <ul class="gf-lista">${obras.map(e => linhaEx(e, { titulo: e.nome })).join('')}</ul></section>`;
-    };
-    return `${lista('dominio', 'Domínio público', 'Temas de compositores e canções tradicionais, livres para tocar.')}
-      ${lista('original', 'Riffs originais', 'Riffs criados para o app, cada um para uma técnica.')}
-      ${KitFacil.ui.faixa({ tipo: 'dica', html: 'Tirou uma música de ouvido? Escreva no Estúdio, só para você.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="estudio">Abrir o Estúdio</button>' })}`;
-  },
-  ligar() {},
-};
-
-/* ================= Acordes ================= */
-const FILTRO_AC = { texto: '', familia: '', forma: '', mostrar: 40 };
+/* ---------- janela de um acorde (Explorar → Acordes) ---------- */
 function nomeAcorde(f) { const t = TEORIA.tipoAcorde(f.tipo); return `${TEORIA.nome(f.raiz, { bemol: TEORIA.usaBemol(f.raiz, f.tipo === 'menor') })} ${t.nome}`; }
 function abrirAcorde(id) {
   const f = FORMAS.porId(id); if (!f) return;
@@ -221,44 +243,13 @@ function abrirAcorde(id) {
   const notas = t.s.map(x => TEORIA.mod(f.raiz + x)).filter((pc, i, a) => tocam.has(pc) && a.indexOf(pc) === i).map(pc => TEORIA.nome(pc, { cifra: cif, bemol: TEORIA.usaBemol(f.raiz, t.s.includes(3)) }));
   const formula = t.s.map(s => TEORIA.intervalo(s).sigla).join(' · ');
   const tocadas = f.notas.map(n => n[0]), abafa = [0, 1, 2, 3, 4, 5].filter(c => !tocadas.includes(c)).map(c => DESENHO.ORD[c]);
-  KitFacil.dialogo.abrir({ titulo: f.cifra, sub: nomeAcorde(f), classe: 'kf-curto',
+  KitFacil.dialogo.abrir({ titulo: f.cifra, sub: nomeAcorde(f), classe: 'kf-curto', nome: 'acorde',
     corpo: `${DESENHO.diagrama(f, { canhoto: canhoto(), rotulo: `Diagrama de ${f.cifra}` })}
       ${dados([['Notas', esc(notas.join(', '))], ['Fórmula', esc(formula)], ['Forma', esc(f.forma)], ['Não tocar', esc(abafa.length ? abafa.join(', ') + (abafa.length > 1 ? ' cordas' : ' corda') : 'Todas as cordas soam')]])}
       <p class="kf-texto">${f.pestana ? `O dedo 1 deita na casa ${f.pestana.k}, da ${DESENHO.ORD[f.pestana.de]} à 1ª corda. ` : ''}Os números dentro das bolinhas são os dedos: 1 indicador, 2 médio, 3 anelar, 4 mínimo.</p>`,
-    pe: `<button type="button" class="kf-btn kf-sec" data-ver-braco>Ver no Explorar</button><button type="button" class="kf-btn kf-pri" data-ouvir>Ouvir</button>`,
-    aoMontar: d => {
-      $('[data-ouvir]', d).onclick = () => TOCADOR.rasgar(f.notas, afin());
-      $('[data-ver-braco]', d).onclick = () => { KitFacil.dialogo.fechar(true); EXPLORAR.mostrarAcorde(f.raiz, f.tipo); };
-    } });
+    pe: '<button type="button" class="kf-btn kf-pri" data-ouvir>Ouvir</button>',
+    aoMontar: d => { $('[data-ouvir]', d).onclick = () => TOCADOR.rasgar(f.notas, afin()); } });
 }
-TELAS.acordes = {
-  titulo: 'Acordes', principal: true,
-  sub: `${FORMAS.TODAS.length} formas, abertas e com pestana, com diagrama, notas e som.`,
-  html() {
-    const q = FILTRO_AC.texto.trim().toLowerCase();
-    const lista = FORMAS.TODAS.filter(f => (!FILTRO_AC.familia || TEORIA.tipoAcorde(f.tipo).familia === FILTRO_AC.familia)
-      && (!FILTRO_AC.forma || (FILTRO_AC.forma === 'aberta' ? f.forma === 'Aberta' : f.forma.startsWith(FILTRO_AC.forma)))
-      && (!q || f.cifra.toLowerCase() === q || f.cifra.toLowerCase().startsWith(q) || nomeAcorde(f).toLowerCase().includes(q)));
-    return `<div class="gf-pilha">
-        <div class="gf-campo"><label class="kf-rotulo" for="busca-ac">Buscar</label><input id="busca-ac" class="kf-entrada" type="search" placeholder="Cifra ou nome, por exemplo: Am ou ré menor" value="${esc(FILTRO_AC.texto)}" autocomplete="off"></div>
-        ${escolhaHTML('ac-fam', 'Família', [['', 'Todas'], ['maiores', 'Maiores'], ['menores', 'Menores'], ['setima', 'Com sétima'], ['outros', 'Outros (sus, power chord, diminuto…)']], FILTRO_AC.familia)}
-        ${escolhaHTML('ac-forma', 'Forma', [['', 'Todas'], ['aberta', 'Abertas'], ['Forma de Mi', 'Com pestana, forma de Mi'], ['Forma de Lá', 'Com pestana, forma de Lá']], FILTRO_AC.forma)}
-        <p class="gf-apoio" role="status">${plural(lista.length, 'forma encontrada', 'formas encontradas')}</p></div>
-      ${lista.length ? `<ul class="gf-lista">${lista.slice(0, FILTRO_AC.mostrar).map(f => `<li><button type="button" class="gf-linha" data-acorde="${esc(f.id)}">
-        <span class="gf-linha-fig">${DESENHO.diagrama(f, { pequeno: true, canhoto: canhoto(), rotulo: f.cifra })}</span>
-        <span class="gf-linha-tx"><b>${esc(f.cifra)}</b><small>${esc(nomeAcorde(f))} · ${esc(f.forma)}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>
-        ${lista.length > FILTRO_AC.mostrar ? '<button type="button" class="kf-btn kf-sec" id="mais-ac">Mostrar mais</button>' : ''}`
-        : KitFacil.ui.vazio({ titulo: 'Nenhuma forma encontrada', texto: 'Tente só a letra do acorde, como C ou Am.' })}`;
-  },
-  ligar(r) {
-    const b = $('#busca-ac', r); let t;
-    b.oninput = () => { clearTimeout(t); t = setTimeout(() => { FILTRO_AC.texto = b.value; FILTRO_AC.mostrar = 40; APP.redesenhar({ foco: '#busca-ac' }); }, 250); };
-    $('#ac-fam', r).onchange = e => { FILTRO_AC.familia = e.target.value; APP.redesenhar(); };
-    $('#ac-forma', r).onchange = e => { FILTRO_AC.forma = e.target.value; APP.redesenhar(); };
-    r.querySelectorAll('[data-acorde]').forEach(x => x.onclick = () => abrirAcorde(x.dataset.acorde));
-    const m = $('#mais-ac', r); if (m) m.onclick = () => { FILTRO_AC.mostrar += 40; APP.redesenhar(); };
-  },
-};
 
 /* ================= Progresso ================= */
 let ABA_PROG = 'semana';
@@ -299,7 +290,7 @@ TELAS.progresso = {
   },
   ligar(r) {
     r.querySelectorAll('[data-aba-prog]').forEach(b => b.onclick = () => { ABA_PROG = b.dataset.abaProg; APP.redesenhar(); });
-    r.querySelectorAll('[data-comp]').forEach(b => b.onclick = () => { Object.assign(FILTRO, { aba: 'todos', competencia: b.dataset.comp, texto: '', nivel: '' }); APP.ir('treinos'); });
+    r.querySelectorAll('[data-comp]').forEach(b => b.onclick = () => { Object.assign(FILTRO, { aba: 'exercicios', competencia: b.dataset.comp, texto: '', nivel: '' }); APP.ir('treinos'); });
     const s = $('#salvar-metas', r);
     if (s) s.onclick = () => { DADOS.mudarPerfil({ metaSemana: +$('#meta-semana', r).value, metaMes: $('#meta-mes', r).value.trim(), metaTri: $('#meta-tri', r).value.trim() }); KitFacil.avisar('Metas salvas.'); APP.redesenhar(); };
   },

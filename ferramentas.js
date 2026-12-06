@@ -1,4 +1,4 @@
-/* Guitarra Fácil · ferramentas: Afinador, Metrônomo e Bateria.
+/* Guitarra Fácil · ferramentas: Afinador, Metrônomo e Tocar livre (bateria e escala no braço).
    O afinador só usa o microfone quando a pessoa liga, e analisa o som na memória do aparelho: nada é gravado nem enviado
    (Regras do app, Art. 9º). Nenhuma nota é dada pelo áudio. */
 'use strict';
@@ -127,8 +127,10 @@ TELAS.metronomo = {
   sair() { if (METRO.ligado) TOCADOR.parar(); },
 };
 
-/* ================= Bateria ================= */
-/* ritmos em passos: 16 por compasso (semicolcheias) ou 12 (tercinas). Cada peça lista os passos em que toca. */
+/* ================= Tocar livre ================= */
+/* bateria e escala no braço, para improvisar: a pessoa escolhe o tom, a escala e o ritmo e toca junto. Tocar numa casa
+   toca a nota, com a bateria correndo. O braço mostra seis casas a partir da tônica na 6ª corda, sem rolar de lado.
+   Substitui a tela Bateria (0.8.0). Ritmos em passos: 16 por compasso (semicolcheias) ou 12 (tercinas). */
 const RITMOS = [
   { id: 'rock', nome: 'Rock', passos: 16, pecas: { chimbal: [0, 2, 4, 6, 8, 10, 12, 14], bumbo: [0, 8, 10], caixa: [4, 12] } },
   { id: 'balada', nome: 'Balada', passos: 16, pecas: { chimbal: [0, 2, 4, 6, 8, 10, 12, 14], bumbo: [0, 6, 8], caixa: [4, 12] } },
@@ -139,34 +141,68 @@ const RITMOS = [
   { id: 'valsa', nome: 'Valsa (3 por compasso)', passos: 12, tempos: 3, pecas: { chimbal: [0, 2, 4, 6, 8, 10], bumbo: [0], caixa: [4, 8] } },
 ];
 const BAT = { ritmo: 'rock', bpm: 90, ligado: false, laco: null };
-TELAS.bateria = {
-  titulo: 'Bateria', principal: true, sub: 'Uma bateria para tocar junto, em vários ritmos.',
+const LIVRE = { raiz: 9, escala: 'penta-menor' };
+const ritmoAtual = () => RITMOS.find(x => x.id === BAT.ritmo) || RITMOS[0];
+/* seis casas a partir da casa antes da tônica na 6ª corda (com a tônica solta, da casa 0 à 5) */
+function janelaLivre() { const k0 = TEORIA.mod(LIVRE.raiz - TEORIA.pcDe(0, 0, afin())); const de = Math.max(0, k0 - 1); return { de, ate: de + 5 }; }
+function notasLivre(de, ate) {
+  const es = TEORIA.escala(LIVRE.escala), bem = TEORIA.usaBemol(LIVRE.raiz, es.s.includes(3)), af = afin();
+  return TEORIA.posicoes(es.s.map(x => LIVRE.raiz + x), { de, ate, afin: af }).map(([c, k]) => {
+    const pc = TEORIA.pcDe(c, k, af);
+    return { c, k, rot: TEORIA.nome(pc, { ...notacao(), bemol: bem }), tipo: pc === TEORIA.mod(LIVRE.raiz) ? 'raiz' : 'nota' };
+  });
+}
+async function ligarBateria() {
+  const x = ritmoAtual(), tempos = x.tempos || 4, ppt = x.passos / tempos;
+  BAT.ligado = true; APP.redesenharAcoes();
+  BAT.laco = await TOCADOR.laco({ bpm: BAT.bpm * ppt, passo: 1, pecas: Object.keys(x.pecas),
+    aoPasso: (i, q) => { const p = i % x.passos; Object.entries(x.pecas).forEach(([peca, ps]) => { if (ps.includes(p)) SOM.peca(peca, q, peca === 'bumbo' && x.id === 'metal' ? .8 : 1); }); },
+    aoVer: i => { if (i % ppt) return; const t = Math.floor(i / ppt) % tempos; $$('#lv-pulsos li').forEach((li, j) => li.classList.toggle('gf-on', j === t)); },
+    aoParar: () => { BAT.ligado = false; BAT.laco = null; $$('#lv-pulsos li').forEach(li => li.classList.remove('gf-on')); if (TELAS.livre === APP.tela()) APP.redesenharAcoes(); } });
+  if (!BAT.laco) { BAT.ligado = false; APP.redesenharAcoes(); KitFacil.avisar('Este navegador não consegue tocar som.'); }
+}
+TELAS.livre = {
+  principal: false, titulo: () => 'Tocar livre',
   html() {
-    const r = RITMOS.find(x => x.id === BAT.ritmo), tempos = r.tempos || 4;
-    return `${escolhaHTML('bt-ritmo', 'Ritmo', RITMOS.map(x => [x.id, x.nome]), BAT.ritmo)}
-      <div class="gf-cena gf-painel"><p class="gf-numero" id="bt-bpm" aria-live="polite">${BAT.bpm}<small>batidas por minuto</small></p>
-      <ol class="gf-pulsos" id="bt-pulsos" aria-hidden="true">${Array.from({ length: tempos }, (x, i) => `<li class="${i ? '' : 'gf-forte'}"></li>`).join('')}</ol></div>
-      <div class="gf-controle"><button type="button" class="kf-btn kf-sec gf-icone" id="bt-menos" aria-label="Mais devagar">${ICONE.menos}</button>
-        <input type="range" class="gf-faixa-range" id="bt-faixa" min="40" max="220" value="${BAT.bpm}" aria-label="Andamento em batidas por minuto">
-        <button type="button" class="kf-btn kf-sec gf-icone" id="bt-mais" aria-label="Mais depressa">${ICONE.mais}</button></div>
-      <button type="button" class="kf-btn kf-comecar" id="bt-ligar">${BAT.ligado ? ICONE.parar + 'Parar' : ICONE.play + 'Começar'}</button>`;
+    const { de, ate } = janelaLivre(), es = TEORIA.escala(LIVRE.escala), tempos = ritmoAtual().tempos || 4;
+    const tom = TEORIA.nome(LIVRE.raiz, { ...notacao(), bemol: TEORIA.usaBemol(LIVRE.raiz, es.s.includes(3)) });
+    return `<header class="gf-pilha"><h2 class="gf-h">${esc(tom)} · ${esc(es.nome.toLowerCase())}</h2>
+        <p class="gf-apoio">Ligue a bateria e toque as notas marcadas, na ordem que quiser. A vermelha é a tônica.</p></header>
+      <div class="gf-cena gf-livre">
+        <ol class="gf-pulsos" id="lv-pulsos" aria-hidden="true">${Array.from({ length: tempos }, (x, i) => `<li class="${i ? '' : 'gf-forte'}"></li>`).join('')}</ol>
+        <figure class="gf-figura gf-pista" id="lv-braco">${DESENHO.braco({ de, ate, notas: notasLivre(de, ate), canhoto: canhoto(), interativo: true, afin: afin(), notacao: notacao(), larg: 52, esp: 26, rotulo: `Braço com ${tom} ${es.nome.toLowerCase()}: toque numa casa para ouvir a nota` })}</figure>
+      </div>
+      ${escolhaHTML('lv-tom', 'Tom', TEORIA.NOMES.map((n, i) => [i, TEORIA.nome(i, notacao())]), LIVRE.raiz)}
+      ${escolhaHTML('lv-escala', 'Escala', TEORIA.ESCALAS.map(e => [e.id, e.nome]), LIVRE.escala)}
+      ${escolhaHTML('lv-ritmo', 'Ritmo da bateria', RITMOS.map(x => [x.id, x.nome]), BAT.ritmo)}`;
   },
   ligar(r) {
-    const ritmo = () => RITMOS.find(x => x.id === BAT.ritmo);
-    const bpm = v => { BAT.bpm = limitar(Math.round(v), 40, 220); if (BAT.laco) BAT.laco.mudarBpm(BAT.bpm * passosPorTempo()); const n = $('#bt-bpm'); if (n) n.innerHTML = `${BAT.bpm}<small>batidas por minuto</small>`; const s = $('#bt-faixa'); if (s) s.value = BAT.bpm; };
-    const passosPorTempo = () => { const x = ritmo(); return x.passos / (x.tempos || 4) * (x.tempos ? 1 : 1); };
-    const ligar = async () => {
-      const x = ritmo(), ppt = x.passos / (x.tempos || 4);
-      BAT.ligado = true; APP.redesenhar();
-      BAT.laco = await TOCADOR.laco({ bpm: BAT.bpm * ppt, passo: 1, pecas: Object.keys(x.pecas),
-        aoPasso: (i, q) => { const p = i % x.passos; Object.entries(x.pecas).forEach(([peca, ps]) => { if (ps.includes(p)) SOM.peca(peca, q, peca === 'bumbo' && x.id === 'metal' ? .8 : 1); }); },
-        aoVer: i => { if (i % ppt) return; const t = Math.floor(i / ppt) % (x.tempos || 4); $$('#bt-pulsos li').forEach((li, j) => li.classList.toggle('gf-on', j === t)); },
-        aoParar: () => { BAT.ligado = false; BAT.laco = null; } });
+    $('#lv-tom', r).onchange = e => { LIVRE.raiz = +e.target.value; APP.redesenhar({ foco: '#lv-tom' }); };
+    $('#lv-escala', r).onchange = e => { LIVRE.escala = e.target.value; APP.redesenhar({ foco: '#lv-escala' }); };
+    $('#lv-ritmo', r).onchange = e => { const era = BAT.ligado; if (era) TOCADOR.parar(); BAT.ritmo = e.target.value; APP.redesenhar({ foco: '#lv-ritmo' }); if (era) ligarBateria(); };
+    const tocar = a => {
+      const c = +a.dataset.c, k = +a.dataset.k; TOCADOR.soar(c, k, afin());
+      const g = $(`#lv-braco .gf-nota[data-c="${c}"][data-k="${k}"]`);
+      if (g) { g.classList.add('gf-ativa'); setTimeout(() => g.classList.remove('gf-ativa'), 350); }
     };
-    $('#bt-ritmo', r).onchange = e => { const era = BAT.ligado; if (era) TOCADOR.parar(); BAT.ritmo = e.target.value; APP.redesenhar(); if (era) ligar(); };
-    $('#bt-menos', r).onclick = () => bpm(BAT.bpm - 2); $('#bt-mais', r).onclick = () => bpm(BAT.bpm + 2);
-    $('#bt-faixa', r).oninput = e => bpm(+e.target.value);
-    $('#bt-ligar', r).onclick = () => { if (BAT.ligado) { TOCADOR.parar(); APP.redesenhar(); } else ligar(); };
+    const fig = $('#lv-braco', r);
+    fig.addEventListener('click', e => { const a = e.target.closest('.gf-alvo'); if (a) tocar(a); });
+    fig.addEventListener('keydown', e => { const a = e.target.closest('.gf-alvo'); if (a && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tocar(a); } });
+  },
+  acoes() {
+    return `<span class="gf-andamento"><button type="button" class="kf-btn kf-sec gf-icone" data-acao="mais-lento" aria-label="Mais devagar">${ICONE.menos}</button>
+      <output id="lv-bpm" aria-live="polite" aria-label="Andamento">${BAT.bpm}<small>bpm</small></output>
+      <button type="button" class="kf-btn kf-sec gf-icone" data-acao="mais-rapido" aria-label="Mais depressa">${ICONE.mais}</button></span>
+      ${BAT.ligado ? `<button type="button" class="kf-btn kf-pri" data-acao="parar">${ICONE.parar}Parar</button>` : `<button type="button" class="kf-btn kf-comecar" data-acao="tocar">${ICONE.play}Tocar</button>`}`;
+  },
+  acao(nome) {
+    if (nome === 'tocar') { ligarBateria(); return; }
+    if (nome === 'parar') { TOCADOR.parar(); return; }
+    if (nome === 'mais-lento' || nome === 'mais-rapido') {
+      BAT.bpm = limitar(BAT.bpm + (nome === 'mais-lento' ? -5 : 5), 40, 220);
+      const x = ritmoAtual(); if (BAT.laco) BAT.laco.mudarBpm(BAT.bpm * x.passos / (x.tempos || 4));
+      const o = $('#lv-bpm'); if (o) o.innerHTML = `${BAT.bpm}<small>bpm</small>`;
+    }
   },
   sair() { if (BAT.ligado) TOCADOR.parar(); },
 };

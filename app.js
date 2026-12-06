@@ -2,13 +2,20 @@
    computador), telas principais e internas, Ajustes, sincronização e a ligação com o Kit Fácil (comum/). */
 'use strict';
 
-const NAV = [
-  ['inicio', 'Início', ICONE.inicio], ['treinos', 'Treinos', ICONE.treinos], ['explorar', 'Explorar', ICONE.explorar], ['estudio', 'Estúdio', ICONE.estudio],
-  ['afinador', 'Afinador', ICONE.afinador, 1], ['metronomo', 'Metrônomo', ICONE.metronomo, 1], ['bateria', 'Bateria', ICONE.bateria, 1],
-  ['biblioteca', 'Biblioteca', ICONE.biblioteca, 1], ['acordes', 'Acordes', ICONE.acordes, 1], ['progresso', 'Progresso', ICONE.progresso, 1],
-];
+/* navegação (Regras do app, Art. 5º): Início, Treinos, o Tocar no centro, Explorar e Mais. O Tocar começa o treino de
+   agora com um toque; o Mais é uma tela, com Afinador, Metrônomo, Progresso e os Ajustes por último. */
+const NAV = [['inicio', 'Início', ICONE.inicio], ['treinos', 'Treinos', ICONE.treinos], ['explorar', 'Explorar', ICONE.explorar]];
 /* tela "pai" de cada tela interna, para o Voltar quando não há histórico */
-const PAI = { treino: 'treinos', sessao: 'inicio', ideia: 'estudio' };
+const PAI = { treino: 'treinos', sessao: 'inicio', ideia: 'treinos', livre: 'inicio' };
+/* item da navegação marcado em cada tela: o palco do treino e o Tocar livre são do Tocar; as ferramentas, do Mais */
+const MARCA_NAV = { sessao: 'inicio', ideia: 'treinos', treino: 'tocar', livre: 'tocar', afinador: 'mais', metronomo: 'mais', progresso: 'mais', ajustes: 'mais' };
+/* telas que saíram na 0.8.0: o endereço antigo leva ao lugar novo (links e atalhos guardados continuam valendo) */
+const APELIDOS = {
+  biblioteca: ['treinos', () => { FILTRO.aba = 'musicas'; }],
+  estudio: ['treinos', () => { FILTRO.aba = 'ideias'; }],
+  acordes: ['explorar', () => EXPLORAR.aba('acordes')],
+  bateria: ['livre'],
+};
 
 const APP = (() => {
   let atual = null, chaveAtual = '', navegou = false;
@@ -33,10 +40,15 @@ const APP = (() => {
     $('#topo').innerHTML = t.principal ? KitFacil.topo.html({ principal: true }) : KitFacil.topo.html({ principal: false });
     KitFacil.topo.atualizar();
   }
+  /* a barra de baixo e o trilho são os do Kit (KitFacil.nav.barra e .trilho), redesenhados só quando mudam */
   function navegacao(nome) {
-    const ativo = nome === 'ajustes' ? '' : (TELAS[nome] && TELAS[nome].principal ? nome : PAI[nome] || '');
-    $$('[data-rota]').forEach(b => b.setAttribute('aria-current', b.dataset.rota === ativo ? 'page' : 'false'));
-    $$('[data-kf="ajustes"]').forEach(b => b.setAttribute('aria-current', nome === 'ajustes' ? 'page' : 'false'));
+    const ativo = MARCA_NAV[nome] || nome;
+    const it = ([id, rotulo, icone]) => ({ id, rotulo, icone, atual: ativo === id });
+    const centro = { id: 'tocar', rotulo: 'Tocar', nome: 'Tocar o treino de agora', icone: ICONE.play, atual: ativo === 'tocar' };
+    const baixo = KitFacil.nav.barra({ itens: NAV.map(it), centro, mais: { atual: ativo === 'mais' } });
+    const lado = KitFacil.nav.trilho({ destaque: { ...centro, rotulo: 'Tocar agora' }, itens: NAV.map(it), mais: { atual: ativo === 'mais' && nome !== 'ajustes' } });
+    const pinta = (el, h) => { if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } };
+    pinta($('#nav'), baixo); pinta($('#trilho'), lado);
   }
   function acoes() {
     const t = atual, { args } = rota(), box = $('#acoes');
@@ -44,6 +56,8 @@ const APP = (() => {
     box.hidden = !h; $('#acoes-in').innerHTML = h || '';
   }
   function render({ foco, manterRolagem } = {}) {
+    const velho = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+    if (APELIDOS[velho]) { const [alvo, antes] = APELIDOS[velho]; if (antes) antes(); location.replace('#/' + alvo); return; }
     const { nome, args } = rota(), chave = nome + '/' + args.join('/');
     const t = telaDe(nome);
     const trocou = chave !== chaveAtual;
@@ -64,16 +78,16 @@ const APP = (() => {
     else if (manterRolagem !== false) window.scrollTo(0, y);
     if (foco) { const el = $(foco); if (el) { el.focus({ preventScroll: true }); if (el.setSelectionRange && typeof el.value === 'string') try { el.setSelectionRange(el.value.length, el.value.length); } catch {} } }
   }
-  function ir(r) {
+  function ir(r, { trocar } = {}) {
     navegou = true;
     const alvo = '#/' + r;
     if (location.hash === alvo) { render(); return; }
-    if (history.state && history.state.kfAjPush) location.replace(alvo); else location.hash = alvo;
+    if (trocar || (history.state && history.state.kfAjPush)) location.replace(alvo); else location.hash = alvo;
   }
   function voltar() {
     const { nome, args } = rota();
     if (navegou && history.length > 1) { history.back(); return; }
-    ir(nome === 'treino' && args[1] === 'sessao' ? 'sessao' : PAI[nome] || 'inicio');
+    ir(nome === 'treino' && args[1] === 'sessao' ? 'inicio' : PAI[nome] || 'inicio');
   }
   return { rota, render, ir, voltar, redesenhar: o => render(o), redesenharAcoes: acoes, redesenharBarra: () => { const { args } = rota(); barra(atual, args); }, tela: () => atual };
 })();
@@ -119,36 +133,39 @@ const AJUSTES = {
   },
 };
 
-/* ================= início do app ================= */
-function montarNavegacao() {
-  $('#nav').innerHTML = NAV.map(([id, nome, ic, mais]) => `<button type="button" class="kf-nav-it" data-rota="${id}"${mais ? ' data-kf-mais' : ''} aria-current="false"><span class="kf-nav-ic">${ic}</span><span class="kf-nav-l">${nome}</span></button>`).join('')
-    + KitFacil.nav.ajustes('nav');
-  $('#trilho').innerHTML = NAV.map(([id, nome, ic]) => `<button type="button" class="kf-trilho-it" data-rota="${id}" aria-current="false">${ic}<span>${nome}</span></button>`).join('');
-  $('#trilho-ajustes').outerHTML = KitFacil.nav.ajustes('trilho');
-  $$('.kf-marca-ic').forEach(el => { el.innerHTML = MARCA_SVG; });
-}
+/* ================= Mais: o que não cabe na barra, com os Ajustes por último (Art. 60, II) ================= */
+TELAS.mais = {
+  titulo: 'Mais', principal: true, sub: 'Ferramentas, progresso e ajustes.',
+  html: () => KitFacil.nav.mais({ linhas: [
+    { id: 'afinador', titulo: 'Afinador', texto: 'Pelo microfone ou de ouvido, corda por corda', icone: ICONE.afinador },
+    { id: 'metronomo', titulo: 'Metrônomo', texto: 'O pulso para tocar no tempo', icone: ICONE.metronomo },
+    { id: 'progresso', titulo: 'Progresso', texto: 'A semana, as competências, o histórico e as metas', icone: ICONE.progresso },
+  ] }),
+  ligar() {},
+};
 
+/* ================= início do app ================= */
 KitFacil.iniciar({
   app: 'guitarra-facil', nome: 'Guitarra Fácil', versao: VERSAO, icone: 'icons/icon-192.png',
   resumo: 'Treinos de guitarra elétrica do primeiro contato ao estudo avançado, com o braço, a tablatura e o som juntos.',
   tela: () => APP.rota().nome,
-  exemploDados: 'os treinos, as ideias do Estúdio, os favoritos e as metas',
+  exemploDados: 'os treinos, as ideias, os favoritos e as metas',
   abrirAjustes: secao => { if (secao || APP.rota().nome !== 'ajustes') APP.ir('ajustes'); else APP.voltar(); },
   emAjustes: () => APP.rota().nome === 'ajustes',
-  novidades: [{ versao: '0.7.0', itens: ['Novo visual: o palco. Todo braço, tablatura e painel de ferramenta fica num palco escuro, e a nota que soa acende em vermelho, como o LED de um pedal.', 'No treino, o braço fica inclinado, a tablatura corre por baixo de uma linha vermelha e as próximas três notas aparecem no braço antes de soar.', 'Na tablatura, o ligado, o slide, o bend e o vibrato aparecem desenhados junto da nota.', 'Os botões de começar e de tocar têm a cor da válvula acesa do amplificador.'] }, { versao: '0.6.0', itens: ['Nos treinos de ordem dos dedos, as setas que se cruzavam saíram do desenho: a ordem está no nome da parte, e os dedos, nas bolinhas.', 'Durante o treino, o braço mostra o dedo de cada nota, e a contagem aparece por cima do braço, sem empurrar a tela.', 'A tablatura ganhou o ritmo de verdade: colcheias e semicolcheias ligadas por barras, tercinas com o 3 e um P.M. só por trecho abafado.', 'A sessão de hoje mostra as cinco etapas abertas e chega perto do tempo escolhido. Para trocar, subir ou tirar um treino, toque nos três pontos ao lado.', 'Saiu limpo abaixo da meta? O fim do treino oferece subir 5 bpm.', 'Início com a semana em barras; o tempo da sessão se escolhe na própria sessão.', 'Afinador com o ponteiro apagado enquanto não há nota, e a Biblioteca em duas listas.'] }, { versao: '0.5.1', itens: ['A janela de Avaliação e feedback ficou mais clara: cada opção é uma linha, com seta.', 'Janelas que só precisam ser fechadas não têm mais o botão Fechar: o X fecha.'] }, { versao: '0.5.0', itens: ['Puxe a janela para baixo pela barrinha do alto: ela fecha, ou volta se você soltar antes.', 'Com o teclado aberto, os botões do pé da janela não sobem mais para cima dele.', 'Os botões de excluir, remover e apagar ficaram vermelhos e cheios, também no modo escuro, e mais fáceis de ler.', 'Campo que falta preencher fica marcado em vermelho, sem abrir o teclado sozinho.'] }, { versao: '0.4.0', itens: ['O presente no alto da tela agora é um ícone de traço, da cor da nuvem e do balão. Tocar nele abre a janela com o presente em 3D, que gira com o dedo.', 'Tudo o que abre e fecha tem o mesmo ritmo, mais calmo: janelas, listas, calendário, avisos e troca de tela.', 'As janelas fecham descendo pelo pé da tela, do mesmo jeito que abrem, e nenhuma abre com o teclado: ele só sobe quando você toca no campo.'] }, { versao: '0.3.0', itens: ['O ícone de apoio no alto da tela agora é um presente, que gira uma vez. Tocar nele abre o Pix para mandar um presente ao criador. É opcional.'] }, { versao: '0.2.1', itens: ['O aviso com Desfazer não some enquanto você está com o dedo, o mouse ou o teclado nele.'] }, { versao: '0.2.0', itens: ['Com o teclado aberto, a janela fica acima dele, e o campo em que você digita não fica escondido.', 'Quando uma janela muda de tamanho ou de lugar, ela desliza até a nova posição, em vez de pular.', 'Os avisos rápidos não cobrem mais os botões de uma janela aberta.', 'Nas janelas, a explicação curta vem logo abaixo do título.', 'No guia, o dedo não cobre o que você está digitando, e o cartão do guia não cobre a parte que você está conhecendo.'] }, { versao: '0.1.0', itens: [
+  novidades: [{ versao: '0.8.0', itens: ['Abra e toque: o Início já mostra o treino de agora desenhado no braço. Toque em Tocar e o som começa.', 'O botão Tocar, no centro da barra de baixo, começa o treino de agora de qualquer tela.', 'Tocar livre: bateria e escala no braço, para improvisar do seu jeito. Ela substitui a tela Bateria.', 'O treino abre direto no palco. As partes desenhadas, com o botão de ouvir, ficam em Partes.', 'No fim do treino, "Saiu limpo?" aparece na própria tela, só se você quiser responder. Na sessão, Próximo já começa o treino seguinte.', 'Menos telas: Treinos reúne exercícios, músicas e suas ideias; os acordes ficam no Explorar; Afinador, Metrônomo e Progresso ficam em Mais.'] }, { versao: '0.7.0', itens: ['Novo visual: o palco. Todo braço, tablatura e painel de ferramenta fica num palco escuro, e a nota que soa acende em vermelho, como o LED de um pedal.', 'No treino, o braço fica inclinado, a tablatura corre por baixo de uma linha vermelha e as próximas três notas aparecem no braço antes de soar.', 'Na tablatura, o ligado, o slide, o bend e o vibrato aparecem desenhados junto da nota.', 'Os botões de começar e de tocar têm a cor da válvula acesa do amplificador.'] }, { versao: '0.6.0', itens: ['Nos treinos de ordem dos dedos, as setas que se cruzavam saíram do desenho: a ordem está no nome da parte, e os dedos, nas bolinhas.', 'Durante o treino, o braço mostra o dedo de cada nota, e a contagem aparece por cima do braço, sem empurrar a tela.', 'A tablatura ganhou o ritmo de verdade: colcheias e semicolcheias ligadas por barras, tercinas com o 3 e um P.M. só por trecho abafado.', 'A sessão de hoje mostra as cinco etapas abertas e chega perto do tempo escolhido. Para trocar, subir ou tirar um treino, toque nos três pontos ao lado.', 'Saiu limpo abaixo da meta? O fim do treino oferece subir 5 bpm.', 'Início com a semana em barras; o tempo da sessão se escolhe na própria sessão.', 'Afinador com o ponteiro apagado enquanto não há nota, e a Biblioteca em duas listas.'] }, { versao: '0.5.1', itens: ['A janela de Avaliação e feedback ficou mais clara: cada opção é uma linha, com seta.', 'Janelas que só precisam ser fechadas não têm mais o botão Fechar: o X fecha.'] }, { versao: '0.5.0', itens: ['Puxe a janela para baixo pela barrinha do alto: ela fecha, ou volta se você soltar antes.', 'Com o teclado aberto, os botões do pé da janela não sobem mais para cima dele.', 'Os botões de excluir, remover e apagar ficaram vermelhos e cheios, também no modo escuro, e mais fáceis de ler.', 'Campo que falta preencher fica marcado em vermelho, sem abrir o teclado sozinho.'] }, { versao: '0.4.0', itens: ['O presente no alto da tela agora é um ícone de traço, da cor da nuvem e do balão. Tocar nele abre a janela com o presente em 3D, que gira com o dedo.', 'Tudo o que abre e fecha tem o mesmo ritmo, mais calmo: janelas, listas, calendário, avisos e troca de tela.', 'As janelas fecham descendo pelo pé da tela, do mesmo jeito que abrem, e nenhuma abre com o teclado: ele só sobe quando você toca no campo.'] }, { versao: '0.3.0', itens: ['O ícone de apoio no alto da tela agora é um presente, que gira uma vez. Tocar nele abre o Pix para mandar um presente ao criador. É opcional.'] }, { versao: '0.2.1', itens: ['O aviso com Desfazer não some enquanto você está com o dedo, o mouse ou o teclado nele.'] }, { versao: '0.2.0', itens: ['Com o teclado aberto, a janela fica acima dele, e o campo em que você digita não fica escondido.', 'Quando uma janela muda de tamanho ou de lugar, ela desliza até a nova posição, em vez de pular.', 'Os avisos rápidos não cobrem mais os botões de uma janela aberta.', 'Nas janelas, a explicação curta vem logo abaixo do título.', 'No guia, o dedo não cobre o que você está digitando, e o cartão do guia não cobre a parte que você está conhecendo.'] }, { versao: '0.1.0', itens: [
     'O app foi refeito do zero, no padrão dos apps da família: barra de cima, Ajustes, janelas e avisos iguais aos outros.',
     'Toda tela principal tem título e uma linha dizendo para que serve; as listas mostram um item por linha.',
     'Treinos com roteiro antes de tocar, braço e tablatura juntos no palco e a pergunta "Saiu limpo?" no fim. Na sessão, o próximo só começa quando você toca.',
     'Guia em dois níveis, Simplificado e Completo, em Ajustes → Preferências gerais.',
     'Saíram o fogo e a barra de amplificadores, o baixo e as cordas de fundo e o gravador de treino. Ajustes do app agora ficam na guia Prática.',
   ] }],
-  apresentacao: { frase: 'Treinos de guitarra elétrica, do primeiro contato ao estudo avançado.', pontos: [
-    ['Veja a sessão de hoje', 'No Início, escolha quanto tempo tem: o app monta os treinos do dia.'],
-    ['Ouça antes de tocar', 'Cada treino mostra as partes desenhadas no braço, com um botão para ouvir.'],
-    ['Toque no tempo', 'O braço e a tablatura acompanham o som. No fim, diga se saiu limpo.'] ] },
+  apresentacao: { frase: 'Abra e toque. Treinos de guitarra elétrica, do primeiro contato ao estudo avançado.', pontos: [
+    ['Abra e toque', 'O Início já mostra o treino de agora. Toque em Tocar: o braço e a tablatura acompanham o som.'],
+    ['Ou toque livre', 'Bateria e escala no braço, para improvisar do seu jeito.'],
+    ['Tudo à mão', 'Exercícios, músicas e suas ideias em Treinos; o braço inteiro no Explorar.'] ] },
   guia: GUIA,
   boasVindas: { novo: () => !DADOS.temDados() },
-  copia: { descricao: 'Baixe um arquivo com os treinos registrados, os favoritos, as ideias do Estúdio, as metas e os ajustes de prática.',
+  copia: { descricao: 'Baixe um arquivo com os treinos registrados, os favoritos, as ideias, as metas e os ajustes de prática.',
     baixar: () => KitFacil.copia.baixar(DADOS.copia(), 1),
     restaurar: async f => {
       const env = await KitFacil.copia.ler(f, { antigos: false });
@@ -156,7 +173,7 @@ KitFacil.iniciar({
       KitFacil.dialogo.confirmar({ titulo: 'Restaurar a cópia?', texto: 'Os dados deste aparelho serão trocados pelos da cópia.', ok: 'Restaurar', aoConfirmar: () => { DADOS.restaurar(env.dados); SY.agendar(); APP.redesenhar(); KitFacil.avisar('Cópia restaurada.'); } });
     } },
   privacidade: [
-    'Os treinos registrados, o andamento de cada exercício, os favoritos, as ideias do Estúdio, as metas e os ajustes ficam neste aparelho.',
+    'Os treinos registrados, o andamento de cada exercício, os favoritos, as ideias, as metas e os ajustes ficam neste aparelho.',
     'Com a sincronização ligada, os mesmos dados vão criptografados para um gist secreto na sua conta do GitHub. Os volumes e a sessão do dia ficam só neste aparelho.',
     'O afinador usa o microfone só quando você liga e analisa o som na memória do aparelho. Nada é gravado nem enviado, e o app não dá nota à sua execução.',
   ],
@@ -174,10 +191,10 @@ const SY = KitFacil.sync.criar({
 DADOS.aoMudar = () => SY.agendar();
 SOM.volumes(DADOS.aparelho().vol);
 
-montarNavegacao();
+$$('.kf-marca-ic').forEach(el => { el.innerHTML = MARCA_SVG; });
 document.addEventListener('click', e => {
+  const k = e.target.closest('[data-kf-ir]'); if (k && !k.disabled) { e.preventDefault(); if (k.dataset.kfIr === 'tocar') AGORA.tocar(); else APP.ir(k.dataset.kfIr); return; }
   const ir = e.target.closest('[data-ir]'); if (ir && !ir.disabled) { e.preventDefault(); APP.ir(ir.dataset.ir); return; }
-  const r = e.target.closest('[data-rota]'); if (r && r.closest('.kf-nav, .kf-trilho')) { e.preventDefault(); APP.ir(r.dataset.rota); return; }
   if (e.target.closest('#voltar')) { APP.voltar(); return; }
   const a = e.target.closest('#acoes [data-acao]'); if (a && !a.disabled) { const t = APP.tela(); if (t && t.acao) t.acao(a.dataset.acao, APP.rota().args); }
 });

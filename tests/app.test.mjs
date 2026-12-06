@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { preparar, aparelho, githubFalso, semRolagemLateral, conferirTopo, conferirNavAjustes, abrirAjustesPelaNav, irPelaNav, guiasAjustes, GUIAS_COMUNS, TOKEN_TESTE, RAIZ } from '../comum/testes/ambiente.mjs';
+import { preparar, aparelho, githubFalso, semRolagemLateral, conferirTopo, conferirNavAjustes, abrirAjustesPelaNav, irPelaNav, guiasAjustes, escolher, GUIAS_COMUNS, TOKEN_TESTE, RAIZ } from '../comum/testes/ambiente.mjs';
 
 let amb, versao;
 before(async () => { amb = await preparar(); versao = JSON.parse(await readFile(RAIZ + '/package.json', 'utf8')).version; });
@@ -14,7 +14,9 @@ const TELAS = [[{ width: 320, height: 568 }, 'celular mínimo (zoom 400%)'], [{ 
 const semApresentacao = () => { try { localStorage.setItem('kitfacil.guitarra-facil.visto', JSON.stringify('0.1.0')); localStorage.setItem('kitfacil.guitarra-facil.apresentacao', 'false'); } catch {} };
 const abrir = (o = {}) => aparelho(amb, { antes: semApresentacao, ...o });
 const ir = (p, rota) => p.evaluate(r => { location.hash = '#/' + r; }, rota);
-const PRINCIPAIS = [['inicio', 'Início'], ['treinos', 'Treinos'], ['explorar', 'Explorar'], ['estudio', 'Estúdio'], ['afinador', 'Afinador'], ['metronomo', 'Metrônomo'], ['bateria', 'Bateria'], ['biblioteca', 'Biblioteca'], ['acordes', 'Acordes'], ['progresso', 'Progresso']];
+const PRINCIPAIS = [['inicio', 'Início'], ['treinos', 'Treinos'], ['explorar', 'Explorar'], ['mais', 'Mais'], ['afinador', 'Afinador'], ['metronomo', 'Metrônomo'], ['progresso', 'Progresso']];
+/* sessão de hoje com um treino curto e rápido no lugar do aquecimento, para o fim chegar logo */
+const sessaoCurta = p => p.evaluate(() => { DADOS.mudarPerfil({ voltas: 1, contagem: false, metronomo: false }); const s = AGORA.sessao(); s.etapas[1].itens = ['0018']; s.alvo = 1; SESSAO.guardar(s); DADOS.guardarAndamento('0018', 240); APP.redesenhar(); return SESSAO.fila(s).filter(AGORA.comSom); });
 
 test('abre sem erros em celular, tablet e computador, sem rolagem lateral, com a moldura do Código', async () => {
   for (const [viewport, nome] of TELAS) {
@@ -22,7 +24,7 @@ test('abre sem erros em celular, tablet e computador, sem rolagem lateral, com a
     const p = a.page;
     await p.locator('#tela .kf-titulo').waitFor();
     assert.equal(await p.getAttribute('html', 'lang'), 'pt-BR');
-    for (const [r] of [...PRINCIPAIS, ['ajustes'], ['sessao'], ['treino/0030'], ['treino/b-greensleeves'], ['treino/0001']]) {
+    for (const [r] of [...PRINCIPAIS, ['ajustes'], ['sessao'], ['livre'], ['treino/0030'], ['treino/b-greensleeves'], ['treino/0001']]) {
       await ir(p, r); await p.waitForTimeout(150);
       assert.ok(await semRolagemLateral(p), `rolagem lateral em ${r} no ${nome}`);
     }
@@ -50,17 +52,20 @@ test('zoom liberado, tema escuro de fábrica e as fontes da família', async () 
   await a.fechar();
 });
 
-test('barra de baixo: Início, Treinos, Explorar, Estúdio e Mais (Regras, Art. 5º), com Ajustes por último no Mais', async () => {
+test('barra de baixo: Início, Treinos, o Tocar no centro, Explorar e Mais (Regras, Art. 5º); o Mais é uma tela com os Ajustes por último', async () => {
   const a = await abrir();
   const p = a.page;
   const visiveis = await p.locator('.kf-nav .kf-nav-it').evaluateAll(bs => bs.filter(b => b.getClientRects().length).map(b => b.textContent.trim()));
-  assert.deepEqual(visiveis, ['Início', 'Treinos', 'Explorar', 'Estúdio', 'Mais']);
-  await p.locator('.kf-nav [data-kf-nav-mais]').click();
-  const mais = await p.locator('[data-kf-dialogo="mais"] .kf-aj-item').allTextContents();
-  assert.deepEqual(mais.map(t => t.trim()), ['Afinador', 'Metrônomo', 'Bateria', 'Biblioteca', 'Acordes', 'Progresso', 'Ajustes']);
-  await p.locator('[data-kf-dialogo="mais"] .kf-aj-item', { hasText: 'Acordes' }).click();
-  await p.locator('#tela .kf-titulo', { hasText: 'Acordes' }).waitFor();
-  assert.equal(await p.getAttribute('.kf-nav [data-kf-nav-mais]', 'aria-current'), 'page');
+  assert.deepEqual(visiveis, ['Início', 'Treinos', 'Tocar', 'Explorar', 'Mais']);
+  assert.equal(await p.getAttribute('#kf-nav-tocar', 'aria-label'), 'Tocar o treino de agora');
+  await p.click('#kf-nav-mais');
+  await p.locator('#tela .kf-titulo', { hasText: 'Mais' }).waitFor();
+  const mais = await p.locator('#tela .kf-mais-lin b').allTextContents();
+  assert.deepEqual(mais, ['Afinador', 'Metrônomo', 'Progresso', 'Ajustes']);
+  await p.locator('#tela .kf-mais-lin', { hasText: 'Afinador' }).click();
+  await p.locator('#tela .kf-titulo', { hasText: 'Afinador' }).waitFor();
+  assert.equal(await p.getAttribute('#kf-nav-mais', 'aria-current'), 'page');
+  assert.deepEqual(a.erros, []);
   await a.fechar();
 });
 
@@ -79,17 +84,24 @@ test('toda tela principal tem título igual ao nome da navegação e uma linha d
   await a.fechar();
 });
 
-test('listas vazias explicam o que aparece e o que fazer (Art. 64, III); Estúdio tem um só botão de criar', async () => {
+test('listas vazias explicam o que aparece e o que fazer (Art. 64, III); a lista de ideias termina com a linha de criar', async () => {
   const a = await abrir();
   const p = a.page;
-  await ir(p, 'estudio');
+  await ir(p, 'treinos'); await p.locator('[data-aba-treinos="ideias"]').click();
   await p.locator('.kf-vazio', { hasText: 'Nenhuma ideia ainda' }).waitFor();
   assert.match(await p.textContent('.kf-vazio'), /Nova ideia/);
-  assert.equal(await p.locator('.kf-criar:visible').count(), 1);
+  assert.equal(await p.locator('#tela [data-nova-ideia]:visible').count(), 1, 'um só jeito de criar');
+  assert.equal(await p.locator('.kf-criar:visible').count(), 0, 'sem botão flutuante: a linha de criar fecha a lista');
   await ir(p, 'progresso'); await p.locator('[data-aba-prog="historico"]').click();
   await p.locator('.kf-vazio', { hasText: 'Nenhum treino registrado' }).waitFor();
-  await ir(p, 'treinos'); await p.locator('[data-aba-treinos="favoritos"]').click();
-  await p.locator('.kf-vazio', { hasText: 'Nenhum favorito ainda' }).waitFor();
+  // favoritos: sem nenhum, não há seção; com um, ele aparece no alto da guia do seu tipo
+  await ir(p, 'treinos'); await p.locator('[data-aba-treinos="exercicios"]').click();
+  assert.equal(await p.locator('#h-fav').count(), 0);
+  await p.evaluate(() => { DADOS.alternarFavorito('0030'); DADOS.alternarFavorito('b-greensleeves'); APP.redesenhar(); });
+  assert.match(await p.textContent('#h-fav + .gf-lista'), /#0030/);
+  await p.locator('[data-aba-treinos="musicas"]').click();
+  assert.match(await p.textContent('#h-fav + .gf-lista'), /Greensleeves/);
+  assert.deepEqual(a.erros, []);
   await a.fechar();
 });
 
@@ -97,7 +109,7 @@ test('nada lado a lado: as listas mostram um item por linha em qualquer largura 
   for (const [viewport] of [TELAS[2], TELAS[4]]) {
     const a = await abrir({ viewport });
     const p = a.page;
-    for (const r of ['treinos', 'acordes', 'biblioteca', 'inicio']) {
+    for (const r of ['treinos', 'explorar', 'inicio', 'sessao']) {
       await ir(p, r); await p.waitForTimeout(150);
       const lado = await p.evaluate(() => [...document.querySelectorAll('#tela .gf-lista')].some(l => { const ys = [...l.children].map(li => Math.round(li.getBoundingClientRect().top)); return new Set(ys).size !== ys.length; }));
       assert.equal(lado, false, `itens lado a lado em ${r}`);
@@ -160,7 +172,7 @@ test('catálogo: números únicos, objetivos sem repetir, compassos inteiros e a
   await a.fechar();
 });
 
-test('busca e filtros de Treinos: pelo número, por palavra, nível e competência; gênero não é filtro (Regras, Art. 6º)', async () => {
+test('busca de Treinos: pelo número, por palavra e nível; a competência chega pelo Progresso; gênero não é filtro (Regras, Art. 6º)', async () => {
   const a = await abrir();
   const p = a.page;
   await ir(p, 'treinos');
@@ -173,40 +185,58 @@ test('busca e filtros de Treinos: pelo número, por palavra, nível e competênc
   assert.ok(niveis);
   const rotulos = await p.locator('label.kf-rotulo, .kf-rotulo').allTextContents();
   assert.ok(!rotulos.some(t => /gênero|estilo/i.test(t)), 'não pode haver filtro por gênero');
+  // Progresso → Competências → uma competência: Treinos mostra só ela, com a faixa para voltar a todos
+  await ir(p, 'progresso'); await p.locator('[data-aba-prog="competencias"]').click();
+  await p.locator('[data-comp="escalas"]').click();
+  await p.locator('#todas-comp').waitFor();
+  const comp = await p.evaluate(() => [...document.querySelectorAll('#lista-treinos .gf-linha small')].every(x => /Escalas/.test(x.textContent)));
+  assert.ok(comp, 'só exercícios de escalas');
+  await p.click('#todas-comp');
+  await esperar(async () => !(await p.locator('#todas-comp').count()));
+  assert.deepEqual(a.erros, []);
   await a.fechar();
 });
 
-test('treino: abre no roteiro com cada parte desenhada, ouvir a parte e Começar preso no pé (Regras, Art. 7º)', async () => {
+test('treino: abre direto no palco, sem som até tocar; Partes mostra cada parte desenhada, com ouvir (Regras, Art. 7º)', async () => {
   const a = await abrir();
   const p = a.page;
   await ir(p, 'treino/0004');
-  await p.locator('[data-ouvir-parte="0"]').waitFor();
-  const partes = await p.locator('#tela section .gf-figura svg.gf-braco').count();
-  assert.equal(partes, 2);
-  assert.equal(await p.locator('#tela .gf-partida').count(), 2, 'a nota de partida em cada parte');
-  assert.ok(await p.locator('#tela .gf-seta').count() > 0, 'setas na ordem das notas');
-  // ids únicos: cada desenho tem a sua ponta de seta
-  assert.equal(await p.evaluate(() => { const ids = [...document.querySelectorAll('#tela [id]')].map(x => x.id); return ids.length - new Set(ids).size; }), 0, 'ids repetidos');
-  // ordens embaralhadas (1-3-2-4): seta que passaria por cima de outra nota da corda não é desenhada
-  await ir(p, 'treino/0010');
-  await p.locator('[data-ouvir-parte="2"]').waitFor();
-  assert.equal(await p.locator('#tela path.gf-seta').count(), 0, 'sem setas cruzando notas');
-  await ir(p, 'treino/0004');
-  await p.locator('[data-ouvir-parte="0"]').waitFor();
+  await p.locator('#palco-braco.gf-pista').waitFor();
+  assert.equal(await p.evaluate(() => TOCADOR.tocando()), false, 'aberto pela lista, o som espera o Começar');
   // Começar fica na barra de ações, presa no pé, no lugar da navegação
-  const pe = await p.locator('#acoes [data-acao="comecar"]').boundingBox();
+  const pe = await p.locator('#acoes [data-acao="tocar"]').boundingBox();
   assert.ok(pe && pe.y > 760, 'Começar no pé da tela');
   assert.equal(await p.locator('.kf-nav').isVisible(), false);
   // tela interna: voltar, título, nuvem e balão (sem presente) (Art. 58, § 1º)
   const topo = await conferirTopo(p, { presente: false });
   assert.deepEqual(topo.erros, []);
   assert.equal(await p.textContent('.gf-voltar h1'), '#0004');
+  // favorito na estrela ao lado do título
+  await p.click('#favorito');
+  assert.equal(await p.evaluate(() => DADOS.favorito('0004')), true);
+  assert.equal(await p.getAttribute('#favorito', 'aria-pressed'), 'true');
+  // Partes: cada parte desenhada no braço, com a nota de partida, as setas e o botão de ouvir
+  await p.click('#acoes [data-acao="partes"]');
+  await p.locator('[data-ouvir-parte="0"]').waitFor();
+  assert.equal(await p.locator('#tela section .gf-figura svg.gf-braco').count(), 2);
+  assert.equal(await p.locator('#tela .gf-partida').count(), 2, 'a nota de partida em cada parte');
+  assert.ok(await p.locator('#tela .gf-seta').count() > 0, 'setas na ordem das notas');
+  // ids únicos: cada desenho tem a sua ponta de seta
+  assert.equal(await p.evaluate(() => { const ids = [...document.querySelectorAll('#tela [id]')].map(x => x.id); return ids.length - new Set(ids).size; }), 0, 'ids repetidos');
   await p.click('[data-ouvir-parte="0"]');
   await esperar(async () => (await p.textContent('[data-ouvir-parte="0"]')) === 'Parar');
   await p.click('[data-ouvir-parte="0"]');
   await esperar(async () => (await p.textContent('[data-ouvir-parte="0"]')) === 'Ouvir esta parte');
+  await p.click('#acoes [data-acao="palco"]');
+  await p.locator('#palco-braco').waitFor();
+  // ordens embaralhadas (1-3-2-4): seta que passaria por cima de outra nota da corda não é desenhada
+  await ir(p, 'treino/0010');
+  await p.locator('#palco-braco').waitFor();
+  await p.click('#acoes [data-acao="partes"]');
+  await p.locator('[data-ouvir-parte="2"]').waitFor();
+  assert.equal(await p.locator('#tela path.gf-seta').count(), 0, 'sem setas cruzando notas');
   await p.click('#voltar');
-  await esperar(async () => (await p.evaluate(() => location.hash)) !== '#/treino/0004');
+  await esperar(async () => (await p.evaluate(() => location.hash)) !== '#/treino/0010');
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });
@@ -216,7 +246,7 @@ test('palco em pista: a tablatura corre no tempo do som e o braço mostra a nota
   const p = a.page;
   await p.evaluate(() => DADOS.mudarPerfil({ voltas: 2, contagem: false, metronomo: false }));
   await ir(p, 'treino/0030');
-  await p.click('[data-acao="comecar"]');
+  await p.click('[data-acao="tocar"]');
   await p.locator('#palco-tab .gf-faixa svg.gf-tab').first().waitFor();
   assert.equal(await p.locator('#palco-tab svg.gf-tab').count(), 1, 'a faixa é uma linha só');
   assert.ok(await p.locator('#palco-braco.gf-pista').count(), 'o braço do palco fica em pista');
@@ -232,18 +262,20 @@ test('palco em pista: a tablatura corre no tempo do som e o braço mostra a nota
   await a.fechar();
 });
 
-test('treino: no fim o som para, a pessoa diz se saiu limpo e o Progresso separa praticado de limpo', async () => {
+test('treino: no fim o som para e "Saiu limpo?" aparece na própria tela, sem janela; o Progresso separa praticado de limpo', async () => {
   const a = await abrir();
   const p = a.page;
   await p.evaluate(() => { DADOS.mudarPerfil({ voltas: 1, contagem: false, metronomo: true }); DADOS.guardarAndamento('0018', 240); });
   await ir(p, 'treino/0018');
-  await p.click('[data-acao="comecar"]');
+  await p.click('[data-acao="tocar"]');
   await p.locator('#palco-tab .gf-tab-ev').first().waitFor();
   await esperar(async () => (await p.locator('#palco-tab .gf-on').count()) > 0, 5000);
-  await p.locator('[data-kf-dialogo="limpo"]').waitFor({ timeout: 15000 });
+  await p.locator('#fim [data-limpo="1"]').waitFor({ timeout: 15000 });
+  assert.equal(await p.locator('[data-kf-dialogo="limpo"]').count(), 0, 'sem janela');
   assert.equal(await p.evaluate(() => TOCADOR.tocando()), false, 'o som para no fim');
+  assert.equal(await p.evaluate(() => DADOS.praticas()[0].limpo), null, 'responder é opcional');
   await p.click('[data-limpo="1"]');
-  await p.locator('.kf-faixa', { hasText: 'Você marcou que saiu limpo' }).waitFor();
+  await p.locator('#fim .kf-faixa', { hasText: 'Saiu limpo a 240' }).waitFor();
   const r = await p.evaluate(() => ({ ps: DADOS.praticas(), est: DADOS.estadoEx('0018') }));
   assert.equal(r.ps.length, 1);
   assert.equal(r.ps[0].limpo, true);
@@ -257,11 +289,53 @@ test('treino: no fim o som para, a pessoa diz se saiu limpo e o Progresso separa
   await a.fechar();
 });
 
-test('sessão: cinco etapas à vista, a soma perto do tempo escolhido, opções de cada treino, Começar no pé e pausa entre treinos até tocar em Ver o próximo', async () => {
+test('abra e toque: o Tocar do Início começa o treino de agora com um toque; no fim, Próximo começa o seguinte', async () => {
   const a = await abrir();
   const p = a.page;
-  await p.evaluate(() => { DADOS.mudarPerfil({ voltas: 1, contagem: false }); });
-  await p.click('#ver-sessao');
+  const fila = await sessaoCurta(p);
+  assert.equal(fila[0], '0018');
+  await p.locator('#agora-tocar').waitFor();
+  assert.match(await p.textContent('.gf-agora-rot'), /1 de \d+ na sessão de hoje/i);
+  await p.click('#agora-tocar');
+  await esperar(async () => (await p.evaluate(() => location.hash)) === '#/treino/0018/sessao');
+  assert.ok(await esperar(() => p.evaluate(() => TOCADOR.tocando())), 'o som começa sem outro toque');
+  await p.locator('#fim [data-limpo]').first().waitFor({ timeout: 15000 });
+  assert.equal(await p.evaluate(() => TOCADOR.tocando()), false, 'o som espera o toque da pessoa');
+  await p.waitForTimeout(800);
+  assert.equal(await p.evaluate(() => location.hash), '#/treino/0018/sessao', 'não segue sozinho');
+  assert.equal(await p.evaluate(() => AGORA.atual().ex.id), fila[1], 'o agora passa para o seguinte');
+  await p.click('#acoes [data-acao="proximo"]');
+  await esperar(async () => (await p.evaluate(() => location.hash)) === `#/treino/${fila[1]}/sessao`);
+  assert.ok(await esperar(() => p.evaluate(() => TOCADOR.tocando())), 'Próximo já toca');
+  await p.click('#acoes [data-acao="parar"]');
+  // o Voltar leva para o Início, não para o treino que acabou
+  await p.click('#voltar');
+  await p.locator('#tela .kf-titulo', { hasText: 'Início' }).waitFor();
+  assert.match(await p.textContent('.gf-agora-rot'), /2 de \d+/);
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
+
+test('o Tocar do centro da barra começa o treino de agora de qualquer tela; Outro troca o treino de agora', async () => {
+  const a = await abrir();
+  const p = a.page;
+  await ir(p, 'treinos');
+  const antes = await p.evaluate(() => AGORA.atual().ex.id);
+  await p.click('#kf-nav-tocar');
+  await esperar(async () => (await p.evaluate(() => location.hash)) === `#/treino/${antes}/sessao`);
+  assert.ok(await esperar(() => p.evaluate(() => TOCADOR.tocando())));
+  await p.click('#acoes [data-acao="parar"]');
+  await ir(p, 'inicio');
+  await p.click('#agora-outro');
+  assert.notEqual(await p.evaluate(() => AGORA.atual().ex.id), antes);
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
+
+test('sessão de hoje: cinco etapas à vista, a soma perto do tempo escolhido e as opções de cada treino', async () => {
+  const a = await abrir();
+  const p = a.page;
+  await p.click('#caminhos [data-ir="sessao"]');
   await p.locator('#et-preparo').waitFor();
   await p.click('[data-seg-min-s="10"]');
   assert.equal(await p.locator('#tela h3.gf-h3').count(), 5);
@@ -275,29 +349,49 @@ test('sessão: cinco etapas à vista, a soma perto do tempo escolhido, opções 
   assert.equal(await p.locator('[data-kf-dialogo="item-sessao"] [data-kf-fechar].kf-btn').count(), 0);
   await p.keyboard.press('Escape');
   await esperar(async () => !(await p.evaluate(() => KitFacil.dialogo.aberto())));
-  // um treino curto em segundo lugar, para o teste não demorar
-  const [primeiro, segundo] = await p.evaluate(() => { const s = SESSAO.atual(); s.etapas[0].itens = ['0018']; s.alvo = 1; SESSAO.guardar(s); DADOS.guardarAndamento('0018', 240); return SESSAO.fila(s); });
-  assert.equal(primeiro, '0018');
-  await p.click('#acoes [data-acao="comecar"]');
-  await esperar(async () => (await p.evaluate(() => location.hash)) === '#/treino/0018/sessao');
-  await p.click('[data-acao="comecar"]');
-  await p.locator('[data-kf-dialogo="limpo"]').waitFor({ timeout: 15000 });
-  await p.click('[data-limpo="0"]');
-  await p.locator('#h-seguir').waitFor();
-  assert.equal(await p.evaluate(() => TOCADOR.tocando()), false, 'o som espera o toque da pessoa');
-  await p.waitForTimeout(800);
-  assert.equal(await p.evaluate(() => location.hash), '#/treino/0018/sessao', 'não segue sozinho');
-  await p.click('#acoes [data-acao="proximo"]');
-  await esperar(async () => (await p.evaluate(() => location.hash)) === `#/treino/${segundo}/sessao`);
+  assert.match(await p.textContent('#acoes [data-acao="comecar"]'), /Começar/);
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });
 
-test('Estúdio: nova ideia, escrever tocando no braço, tablatura, transpor e apagar com confirmação', async () => {
+test('Tocar livre: bateria e escala no braço; tocar numa casa toca a nota com a bateria correndo', async () => {
   const a = await abrir();
   const p = a.page;
-  await ir(p, 'estudio');
-  await p.locator('.kf-criar:visible').click();
+  await p.click('#caminhos [data-ir="livre"]');
+  await p.locator('#lv-braco .gf-raiz').first().waitFor();
+  assert.equal((await p.textContent('#tela h2.gf-h')).trim(), 'Lá · pentatônica menor');
+  await p.click('#acoes [data-acao="tocar"]');
+  assert.ok(await esperar(async () => (await p.locator('#lv-pulsos li.gf-on').count()) === 1), 'as luzes marcam o tempo');
+  await p.locator('#lv-braco .gf-alvo[data-c="0"][data-k="5"]').dispatchEvent('click');
+  assert.equal(await p.evaluate(() => TOCADOR.tocando()), true, 'a bateria continua depois da nota');
+  await escolher(p, '#lv-tom', '4');
+  await p.locator('#tela h2.gf-h', { hasText: 'Mi' }).waitFor();
+  assert.ok(await p.locator('#lv-braco .gf-alvo[data-k="0"]').count(), 'com a tônica solta, o braço começa na casa 0');
+  assert.equal(await p.evaluate(() => BAT.ligado), true, 'trocar o tom não para a bateria');
+  await p.click('#acoes [data-acao="parar"]');
+  assert.equal(await p.evaluate(() => TOCADOR.tocando()), false);
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
+
+test('endereços antigos levam ao lugar novo: Biblioteca, Estúdio, Acordes e Bateria', async () => {
+  const a = await abrir();
+  const p = a.page;
+  for (const [velho, hash, sel] of [['biblioteca', '#/treinos', '[data-aba-treinos="musicas"]'], ['estudio', '#/treinos', '[data-aba-treinos="ideias"]'], ['acordes', '#/explorar', '[data-aba-ex="acordes"]'], ['bateria', '#/livre', '#lv-braco']]) {
+    await ir(p, velho);
+    await esperar(async () => (await p.evaluate(() => location.hash)) === hash);
+    await p.locator(sel).waitFor();
+    if (sel.startsWith('[data-aba')) assert.equal(await p.getAttribute(sel, 'aria-selected'), 'true', velho);
+  }
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
+
+test('Ideias: nova ideia, escrever tocando no braço, tablatura, transpor e apagar com confirmação', async () => {
+  const a = await abrir();
+  const p = a.page;
+  await ir(p, 'treinos'); await p.locator('[data-aba-treinos="ideias"]').click();
+  await p.locator('#tela [data-nova-ideia]').click();
   await p.locator('#id-braco').waitFor();
   for (const [c, k] of [[1, 0], [1, 3], [1, 5]]) await p.locator(`#id-braco .gf-alvo[data-c="${c}"][data-k="${k}"]`).dispatchEvent('click');
   await p.locator('#id-pausa').click();
@@ -429,27 +523,28 @@ test('guia em dois níveis: Simplificado só destaca; Completo faz as ações se
   await p.locator('.kf-guia-cartao [data-kf-guia-mostrar]').waitFor();
   assert.ok(await p.evaluate(() => KitFacil.guia.passos(2).every(x => typeof x.acao === 'function')), 'todo passo do Completo tem ação');
   await p.click('.kf-guia-cartao [data-kf-guia-mostrar]');
-  await esperar(async () => (await p.evaluate(() => location.hash)) === '#/sessao', 15000);
+  await esperar(async () => /^#\/treino\/[^/]+\/sessao$/.test(await p.evaluate(() => location.hash)), 15000);
   await p.evaluate(() => KitFacil.guia.parar());
   assert.equal(await p.evaluate(() => JSON.stringify(DADOS.pacote())), antes, 'a demonstração não salva nada');
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });
 
-test('acordes: busca pela cifra e janela com diagrama, notas, fórmula e Ouvir', async () => {
+test('acordes no Explorar: tônica e tipo, as formas para tocar e a janela com diagrama, notas, fórmula e Ouvir', async () => {
   const a = await abrir();
   const p = a.page;
-  await irPelaNav(p, 'Acordes');
-  await p.fill('#busca-ac', 'Am');
+  await irPelaNav(p, 'Explorar');
+  await p.locator('[data-aba-ex="acordes"]').click();
+  await escolher(p, '#ex-tom', '9');
+  await escolher(p, '#ex-tipo', 'menor');
   await esperar(async () => (await p.locator('[data-acorde]').count()) > 0 && (await p.locator('[data-acorde] b').first().textContent()) === 'Am');
   await p.locator('[data-acorde]').first().click();
   await p.locator('.kf-dlg svg.gf-diag').waitFor();
   const t = await p.textContent('.kf-dlg');
   assert.match(t, /Lá, Dó, Mi/);
   assert.match(t, /T · 3m · 5J/);
-  await p.click('.kf-dlg [data-ver-braco]');
-  await p.locator('#tela .kf-titulo', { hasText: 'Explorar' }).waitFor();
-  assert.equal(await p.getAttribute('[data-aba-ex="acordes"]', 'aria-selected'), 'true');
+  assert.equal(await p.locator('.kf-dlg [data-ouvir]').count(), 1);
+  assert.equal(await p.locator('.kf-dlg [data-ver-braco]').count(), 0, 'já está no Explorar');
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });
