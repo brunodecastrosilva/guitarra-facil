@@ -4,7 +4,7 @@
    acompanham o som. No fim, o som para; a pessoa diz se saiu limpo e, na sessão, vê o próximo e segue com um toque. */
 'use strict';
 
-const TREINO = { ex: null, id: '', modo: 'roteiro', sessao: false, bpm: 60, inicio: 0, ativo: false, volta: 1, ouvindo: -1, ultimo: null, timer: 0 };
+const TREINO = { ex: null, id: '', modo: 'roteiro', sessao: false, bpm: 60, inicio: 0, ativo: false, volta: 1, ouvindo: -1, ultimo: null, timer: 0, raf: 0, agora: 0, total: 1, inicios: [] };
 
 function exDoTreino(id) { return DADOS.buscar(id); }
 function bpmDe(ex) { return DADOS.andamento(ex.id) || ex.bpm.ini; }
@@ -43,10 +43,13 @@ TELAS.treino = {
       // as notas do treino ficam apagadas, com o dedo de cada uma; a que soa acende
       ex.evs.forEach(e => (e.n || []).forEach(([c, k, d]) => { if (!unicas.has(c + ':' + k)) unicas.set(c + ':' + k, { c, k, dedo: d, tipo: 'fantasma' }); }));
       const contar = DADOS.perfil().contagem;
+      // o palco: a tablatura corre por baixo da linha vermelha e o braço, inclinado em pista, mostra a nota que soa
+      // e as três seguintes, antes de soarem (a seguinte com o anel vermelho)
       return cab + `<p class="gf-apoio" id="onde" aria-live="polite">${TREINO.ativo ? '' : `Toque em Começar.${contar ? ' Antes, o metrônomo conta um compasso.' : ''}`}</p>
-        <figure class="gf-figura gf-palco" id="palco-braco">${DESENHO.braco({ ...j, notas: [...unicas.values()], canhoto: canhoto(), dedos: true, rotulo: 'Braço com as notas do treino e os dedos', larg: 44 })}
-          <p class="gf-contagem" id="contagem" aria-live="assertive"></p></figure>
-        <div id="palco-tab"></div>`;
+        <div class="gf-cena gf-palco"><div id="palco-tab"></div>
+          <figure class="gf-figura gf-pista" id="palco-braco">${DESENHO.braco({ ...j, notas: [...unicas.values()], canhoto: canhoto(), dedos: true, rotulo: 'Braço com as notas do treino e os dedos; a nota que soa acende e as próximas aparecem antes', larg: 44 })}</figure>
+          <p class="gf-contagem" id="contagem" aria-live="assertive"></p></div>
+        <p class="gf-apoio">No braço, o número é o dedo. A nota vermelha soa agora; a de anel vermelho é a próxima.</p>`;
     }
     return cab + `${KitFacil.ui.faixa({ tipo: 'dica', html: esc(ex.dica) })}
       ${ex.partes.map((p, i) => `<section class="gf-pilha" aria-labelledby="parte-${i}">
@@ -89,22 +92,22 @@ TELAS.treino = {
       if (prox) return `<button type="button" class="kf-btn kf-sec" data-acao="repetir">Repetir</button><button type="button" class="kf-btn kf-pri" data-acao="proximo">Ver o próximo</button>`;
       // fora da sessão, repetir é o caminho principal do treino; na sessão concluída, voltar ao Início
       return TREINO.sessao ? `<button type="button" class="kf-btn kf-sec" data-acao="repetir">Tocar de novo</button><button type="button" class="kf-btn kf-pri" data-acao="inicio">Voltar ao Início</button>`
-        : `<button type="button" class="kf-btn kf-sec" data-acao="roteiro">Ver o roteiro</button><button type="button" class="kf-btn kf-pri" data-acao="repetir">${ICONE.play}Tocar de novo</button>`;
+        : `<button type="button" class="kf-btn kf-sec" data-acao="roteiro">Ver o roteiro</button><button type="button" class="kf-btn kf-comecar" data-acao="repetir">${ICONE.play}Tocar de novo</button>`;
     }
     const fav = DADOS.favorito(ex.id);
     const estrela = `<button type="button" class="kf-btn kf-sec gf-icone" data-acao="favorito" aria-pressed="${fav}" aria-label="${fav ? 'Tirar dos favoritos' : 'Guardar nos favoritos'}" title="Favorito">${fav ? ICONE.estrela.replace('<path', '<path fill="currentColor"') : ICONE.estrela}</button>`;
     if (ex.tipo === 'preparo') return TREINO.modo === 'palco'
       ? `<button type="button" class="kf-btn kf-pri" data-acao="parar">${ICONE.parar}Parar</button>`
-      : `${estrela}<button type="button" class="kf-btn kf-pri" data-acao="comecar">${ICONE.play}Começar</button>`;
+      : `${estrela}<button type="button" class="kf-btn kf-comecar" data-acao="comecar">${ICONE.play}Começar</button>`;
     if (TREINO.modo === 'palco') {
       const tocando = TREINO.ativo;
       return `<button type="button" class="kf-btn kf-sec gf-icone" data-acao="roteiro" aria-label="Roteiro" title="Roteiro">${ICONE.roteiro}</button>
         <span class="gf-andamento"><button type="button" class="kf-btn kf-sec gf-icone" data-acao="mais-lento" aria-label="Mais devagar">${ICONE.menos}</button>
         <output id="bpm" aria-live="polite" aria-label="Andamento">${TREINO.bpm}<small>bpm</small></output>
         <button type="button" class="kf-btn kf-sec gf-icone" data-acao="mais-rapido" aria-label="Mais depressa">${ICONE.mais}</button></span>
-        ${tocando ? `<button type="button" class="kf-btn kf-pri" data-acao="parar">${ICONE.parar}Parar</button>` : `<button type="button" class="kf-btn kf-pri" data-acao="tocar">${ICONE.play}Começar</button>`}`;
+        ${tocando ? `<button type="button" class="kf-btn kf-pri" data-acao="parar">${ICONE.parar}Parar</button>` : `<button type="button" class="kf-btn kf-comecar" data-acao="tocar">${ICONE.play}Começar</button>`}`;
     }
-    return `${estrela}<button type="button" class="kf-btn kf-pri" data-acao="comecar">${ICONE.play}Começar</button>`;
+    return `${estrela}<button type="button" class="kf-btn kf-comecar" data-acao="comecar">${ICONE.play}Começar</button>`;
   },
   acao(nome) {
     const ex = TREINO.ex;
@@ -128,17 +131,52 @@ TELAS.treino = {
 
 function fimOuvir(r) { TREINO.ouvindo = -1; r.querySelectorAll('[data-ouvir-parte]').forEach(x => { x.textContent = 'Ouvir esta parte'; }); }
 
+/* a tablatura do palco é uma faixa numa linha só, com o trecho duas vezes (para a volta seguinte já vir chegando) */
 function desenharTab() {
   const box = $('#palco-tab'); if (!box || !TREINO.ex) return;
-  box.innerHTML = DESENHO.tablatura(TREINO.ex.evs, { compasso: TREINO.ex.compasso, largura: box.clientWidth || 340 });
+  const evs = TREINO.ex.evs;
+  box.innerHTML = DESENHO.tablatura([...evs, ...evs], { compasso: TREINO.ex.compasso, faixa: true });
+  let pos = 0; TREINO.inicios = evs.map(e => { const p = pos; pos += e.d || 0; return p; }); TREINO.total = pos || 1;
+  TREINO.agora = 0; posFaixa(0); marcarNotas(-1);
+}
+/* põe a faixa no tempo b (em tempos desde a primeira nota); com movimento reduzido, anda nota a nota */
+function posFaixa(b) {
+  const f = $('#palco-tab .gf-faixa-in'), svg = f && f.querySelector('svg'); if (!svg) return;
+  let p = b < 0 ? 0 : b % TREINO.total;
+  if (KitFacil.movimento.reduzido()) p = TREINO.agora || 0;
+  f.style.transform = `translateX(${76 - (+svg.dataset.x0 + p * +svg.dataset.bw)}px)`; // 76: a linha de leitura (.gf-cabeca)
+}
+function rolarFaixa() {
+  cancelAnimationFrame(TREINO.raf);
+  const passo = () => {
+    const b = TOCADOR.batida();
+    if (b != null) posFaixa(b);
+    TREINO.raf = TREINO.ativo && $('#palco-tab .gf-faixa-in') ? requestAnimationFrame(passo) : 0;
+  };
+  if (!KitFacil.movimento.reduzido()) TREINO.raf = requestAnimationFrame(passo);
+}
+/* no braço: a nota i acesa e as três posições seguintes marcadas, antes de soarem (i = -1: só as primeiras) */
+function marcarNotas(i) {
+  const ex = TREINO.ex; if (!ex) return;
+  $$('#palco-braco .gf-nota').forEach(g => g.classList.remove('gf-ativa', 'gf-prox1', 'gf-prox2', 'gf-prox3'));
+  const nota = k => $(`#palco-braco .gf-nota[data-c="${k.split(':')[0]}"][data-k="${k.split(':')[1]}"]`);
+  const chaves = e => (e.n || []).map(([c, k]) => c + ':' + k);
+  const vistos = new Set(i >= 0 ? chaves(ex.evs[i]) : []);
+  vistos.forEach(k => { const g = nota(k); if (g) g.classList.add('gf-ativa'); });
+  let n = 0;
+  for (let j = 1; j <= ex.evs.length && n < 3; j++) {
+    const ks = chaves(ex.evs[(i + j + ex.evs.length) % ex.evs.length]).filter(k => !vistos.has(k));
+    if (!ks.length) continue;
+    n++; ks.forEach(k => { vistos.add(k); const g = nota(k); if (g) g.classList.add('gf-prox' + n); });
+  }
 }
 function acender(i) {
   const ex = TREINO.ex; if (!ex) return;
   $$('#palco-tab .gf-on').forEach(x => x.classList.remove('gf-on'));
-  const t = $(`#palco-tab [data-i="${i}"]`);
-  if (t) { t.classList.add('gf-on'); const svg = t.closest('svg'); if (svg && svg.dataset.vista !== '1') { $$('#palco-tab svg').forEach(s => { s.dataset.vista = ''; }); svg.dataset.vista = '1'; svg.scrollIntoView({ block: 'nearest', behavior: KitFacil.movimento.reduzido() ? 'auto' : 'smooth' }); } }
-  $$('#palco-braco .gf-ativa').forEach(x => x.classList.remove('gf-ativa'));
-  (ex.evs[i].n || []).forEach(([c, k]) => { const g = $(`#palco-braco .gf-nota[data-c="${c}"][data-k="${k}"]`); if (g) g.classList.add('gf-ativa'); });
+  const t = $(`#palco-tab [data-i="${i}"]`); if (t) t.classList.add('gf-on');
+  TREINO.agora = (TREINO.inicios || [])[i] || 0;
+  if (KitFacil.movimento.reduzido()) posFaixa(TREINO.agora);
+  marcarNotas(i);
   const p = parteDoEvento(ex, i), onde = $('#onde');
   if (onde) onde.textContent = `Parte ${p + 1} de ${ex.partes.length} · ${ex.partes[p].nome} · volta ${TREINO.volta} de ${TREINO.voltas}`;
 }
@@ -146,7 +184,7 @@ async function tocarTreino() {
   const ex = TREINO.ex, perfil = DADOS.perfil(), s = TREINO.sessao && SESSAO.atual();
   TREINO.voltas = s ? SESSAO.voltas(s, ex) : perfil.voltas;
   TREINO.volta = 1; TREINO.inicio = 0; TREINO.ativo = true;
-  APP.redesenharAcoes();
+  APP.redesenharAcoes(); rolarFaixa();
   const ok = await TOCADOR.tocar({ evs: ex.evs, bpm: TREINO.bpm, compasso: ex.compasso, afin: ex.familia === 'biblioteca' ? 'padrao' : perfil.afin,
     metronomo: perfil.metronomo, contagem: perfil.contagem, voltas: TREINO.voltas,
     aoContagem: n => { const c = $('#contagem'), o = $('#onde'); if (c) c.textContent = n; if (o) o.textContent = 'Contagem: comece junto com o próximo compasso.'; },
@@ -168,7 +206,9 @@ function pararTreino(silencioso) {
       if (!silencioso) { TREINO.ultimo = { id, seg, bpm, limpo: null }; KitFacil.avisar(`Registrado: ${minTxt(seg)} de treino.`); }
     }
   }
-  $$('#palco-tab .gf-on, #palco-braco .gf-ativa').forEach(x => x.classList.remove('gf-on', 'gf-ativa'));
+  cancelAnimationFrame(TREINO.raf); TREINO.raf = 0;
+  $$('#palco-tab .gf-on').forEach(x => x.classList.remove('gf-on'));
+  if ($('#palco-braco')) { TREINO.agora = 0; posFaixa(0); marcarNotas(-1); }
   const c = $('#contagem'); if (c) c.textContent = '';
   const o = $('#onde'); if (o) o.textContent = 'Toque em Começar para tocar de novo.';
   if (TELAS.treino === APP.tela()) APP.redesenharAcoes();
@@ -237,6 +277,6 @@ TELAS.sessao = {
         }) });
     });
   },
-  acoes() { const s = SESSAO.atual(); return s && SESSAO.fila(s).length ? `<button type="button" class="kf-btn kf-pri" data-acao="comecar">${ICONE.play}Começar</button>` : ''; },
+  acoes() { const s = SESSAO.atual(); return s && SESSAO.fila(s).length ? `<button type="button" class="kf-btn kf-comecar" data-acao="comecar">${ICONE.play}Começar</button>` : ''; },
   acao(nome) { if (nome !== 'comecar') return; const s = SESSAO.atual(); if (!s) return; s.pos = 0; SESSAO.guardar(s); APP.ir(`treino/${SESSAO.fila(s)[0]}/sessao`); },
 };

@@ -18,6 +18,9 @@ const TOCADOR = (() => {
     if (a.aoParar) try { a.aoParar(); } catch (e) { console.warn(e); }
   }
   const tocando = () => !!atual;
+  /* onde o trecho está agora, em tempos desde a primeira nota (negativo durante a contagem); null se nada toca.
+     Lê o relógio do som, para a tablatura do palco correr junto com o que se ouve. */
+  const batida = () => atual && atual.t0 != null ? (SOM.tempo() - atual.t0) / atual.seg - atual.contagem : null;
 
   /* toca um trecho. o = { evs, bpm, compasso: tempos por compasso, afin, metronomo, contagem, voltas, aoNota(i, volta),
      aoContagem(n), aoVolta(volta), aoFim(), aoParar() } */
@@ -30,7 +33,7 @@ const TOCADOR = (() => {
     const seg = 60 / (o.bpm || 80), porCompasso = o.compasso || 4, total = duracao(evs);
     const voltas = o.voltas || 1, contagem = o.contagem ? porCompasso : 0;
     const t0 = SOM.tempo() + .12;
-    const sessao = { relogio: 0, avisos: [], aoParar: o.aoParar };
+    const sessao = { relogio: 0, avisos: [], aoParar: o.aoParar, t0, seg, contagem };
     atual = sessao;
     // lista de tudo o que vai soar: cliques (contagem e metrônomo) e notas
     const fila = [];
@@ -104,5 +107,5 @@ const TOCADOR = (() => {
     SOM.preparar(ms).then(() => { const t = SOM.tempo() + .02; ms.forEach((m, j) => SOM.nota(m, t + j * .03, 2, .8)); });
   }
 
-  return { tocar, laco, parar, tocando, soar, rasgar, duracao };
+  return { tocar, laco, parar, tocando, batida, soar, rasgar, duracao };
 })();

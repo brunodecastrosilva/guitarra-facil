@@ -14,7 +14,7 @@ const DESENHO = (() => {
     const vazio = de === 0;
     const casas = ate - de + 1, lat = o.lateral ? 26 : 0;
     const W = ml * 2 + casas * larg + lat, H = topo + esp * 5 + base;
-    const xr = x => o.canhoto ? W - x : x, ponta = `gf-ponta-${++nSvg}`;
+    const xr = x => o.canhoto ? W - x : x, ponta = `gf-ponta-${++nSvg}`, brilho = `gf-brilho-${nSvg}`;
     const fimCordas = W - ml - lat;
     const cx = k => ml + (k - de + .5) * larg;
     const cy = c => topo + (5 - c) * esp;
@@ -56,7 +56,8 @@ const DESENHO = (() => {
       // corda solta não tem dedo (o power chord de Mi mostrava o dedo 1 na corda solta)
       const rot = o.dedos ? (n.dedo != null && n.k > 0 ? String(n.dedo) : '') : (n.rot ?? '');
       const x = xr(cx(n.k)), y = cy(n.c), r = n.tipo === 'fantasma' && rot === '' ? 7 : 10;
-      s += `<g class="gf-nota gf-${n.tipo || 'nota'}" data-c="${n.c}" data-k="${n.k}"><circle cx="${x}" cy="${y}" r="${r}"/>${rot !== '' ? `<text x="${x}" y="${y + 4}">${esc(rot)}</text>` : ''}</g>`;
+      // o halo (brilho) fica apagado e acende com a nota que soa, como o LED do pedal
+      s += `<g class="gf-nota gf-${n.tipo || 'nota'}" data-c="${n.c}" data-k="${n.k}"><circle class="gf-halo" cx="${x}" cy="${y}" r="16" filter="url(#${brilho})"/><circle cx="${x}" cy="${y}" r="${r}"/>${rot !== '' ? `<text x="${x}" y="${y + 4}">${esc(rot)}</text>` : ''}</g>`;
     });
     // áreas de toque: cada casa de cada corda vira um botão
     if (o.interativo) for (let c = 0; c < 6; c++) for (let k = de; k <= ate; k++) {
@@ -64,7 +65,7 @@ const DESENHO = (() => {
       const n = TEORIA.nome(TEORIA.pcDe(c, k, o.afin || 'padrao'), o.notacao || {});
       s += `<rect class="gf-alvo" x="${x}" y="${cy(c) - esp / 2}" width="${larg}" height="${esp}" data-c="${c}" data-k="${k}" tabindex="0" role="button" aria-label="${n}, ${ORD[c]} corda, ${k === 0 ? 'solta' : 'casa ' + k}"/>`;
     }
-    s += `<defs><marker id="${ponta}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="gf-ponta"/></marker></defs></svg>`;
+    s += `<defs><marker id="${ponta}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" class="gf-ponta"/></marker><filter id="${brilho}" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter></defs></svg>`;
     return s;
   }
 
@@ -109,7 +110,8 @@ const DESENHO = (() => {
      cada nota tem data-i (o índice do evento), para a tela acender a nota que está tocando. */
   function tablatura(evs, o = {}) {
     if (!evs.length) return '';
-    const comp = o.compasso || 4, largura = Math.max(240, o.largura || 340);
+    // faixa: uma linha só, sem quebra, para correr por baixo da linha de leitura do palco
+    const comp = o.compasso || 4, largura = o.faixa ? 1e7 : Math.max(240, o.largura || 340);
     const menor = Math.min(...evs.map(e => e.d || 1));
     let bw = Math.max(30, 18 / menor);
     const margem = 22, util = largura - margem - 8;
@@ -137,16 +139,26 @@ const DESENHO = (() => {
     for (let l = 0; l < linhas; l++) {
       const ini = l * tempos, fim = Math.min(total, ini + tempos), W = margem + (fim - ini) * bw + 8;
       const x = p => margem + (p - ini) * bw + Math.min(bw * menor, bw) / 2;
-      let s = `<svg class="gf-tab" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Tablatura, linha ${l + 1} de ${linhas}">`;
+      // na faixa, o desenho sai 20% maior (é a leitura principal do palco); data-bw e data-x0 já vêm na escala da tela
+      const z = o.faixa ? 1.2 : 1;
+      let s = `<svg class="gf-tab" viewBox="0 0 ${W} ${H}" width="${W * z}" height="${H * z}" role="img" aria-label="${o.faixa ? 'Tablatura do treino' : `Tablatura, linha ${l + 1} de ${linhas}`}" data-bw="${bw * z}" data-x0="${x(ini) * z}">`;
       for (let c = 0; c < 6; c++) s += `<line class="gf-tab-l" x1="${margem - 6}" x2="${W - 2}" y1="${topo + c * esp}" y2="${topo + c * esp}"/>`;
-      ['e', 'B', 'G', 'D', 'A', 'E'].forEach((n, c) => { s += `<text class="gf-tab-c" x="6" y="${topo + c * esp + 4}">${n}</text>`; });
+      if (!o.faixa) ['e', 'B', 'G', 'D', 'A', 'E'].forEach((n, c) => { s += `<text class="gf-tab-c" x="6" y="${topo + c * esp + 4}">${n}</text>`; });
       for (let b = ini; b <= fim + 1e-9; b += comp) { const bx = Math.min(W - 2, margem - 6 + (b - ini) * bw); s += `<line class="gf-tab-b" x1="${bx}" x2="${bx}" y1="${topo}" y2="${topo + esp * 5}"/>`; }
       evs.forEach((e, i) => {
         if (P[i] < ini - 1e-9 || P[i] >= fim - 1e-9) return;
         const xx = x(P[i]), cw = Math.max(14, Math.min(bw * (e.d || 1), 26));
         s += `<g class="gf-tab-ev" data-i="${i}"><rect class="gf-tab-col" x="${xx - cw / 2}" y="${topo - 9}" width="${cw}" height="${esp * 5 + 18}" rx="4"/>`;
         (e.n || []).forEach(([c, k]) => { const y = topo + (5 - c) * esp; s += `<rect class="gf-tab-fundo" x="${xx - 8}" y="${y - 6}" width="16" height="12"/><text class="gf-tab-n" x="${xx}" y="${y + 4}">${e.t === 'x' ? 'x' : k}</text>`; });
-        if (e.t && TEC[e.t]) s += `<text class="gf-tab-t" x="${xx}" y="${topo - 11}">${TEC[e.t]}</text>`;
+        if (e.t && TEC[e.t]) s += `<text class="gf-tab-t" x="${xx}" y="${topo - 11}">${e.t === 'b' ? 'b 1' : TEC[e.t]}</text>`;
+        // a técnica também desenhada junto da nota: ligadura (h, p) e traço (slide) desde a nota anterior na mesma
+        // corda, seta do bend (um tom, como o som) e onda do vibrato pela duração da nota
+        const um = (e.n || []).length === 1, ant = evs[i - 1], y0 = um ? topo + (5 - e.n[0][0]) * esp : 0;
+        const mesma = um && ant && (ant.n || []).length === 1 && ant.n[0][0] === e.n[0][0] && P[i - 1] >= ini - 1e-9;
+        if (mesma && (e.t === 'h' || e.t === 'p')) { const xa = x(P[i - 1]); s += `<path class="gf-tab-lig" d="M${xa + 5} ${y0 - 7}Q${(xa + xx) / 2} ${y0 - 14} ${xx - 5} ${y0 - 7}"/>`; }
+        if (mesma && e.t === 's') { const xa = x(P[i - 1]); s += `<path class="gf-tab-sl" d="M${xa + 8} ${y0 + 3}L${xx - 9} ${y0 - 3}"/>`; }
+        if (um && e.t === 'b') s += `<path class="gf-tab-bend" d="M${xx + 8} ${y0}Q${xx + 14} ${y0} ${xx + 14} ${y0 - 9}M${xx + 11.5} ${y0 - 6.5}L${xx + 14} ${y0 - 10}L${xx + 16.5} ${y0 - 6.5}"/>`;
+        if (um && e.t === 'v') { const fimv = xx + Math.max(14, bw * (e.d || 1) - 8); let d = `M${xx + 8} ${y0}`, sob = 1; for (let xv = xx + 11; xv <= fimv; xv += 3) { d += `L${xv} ${y0 - 2.4 * sob}`; sob = -sob; } s += `<path class="gf-tab-vib" d="${d}"/>`; }
         // ritmo, embaixo da tablatura: semínima é a haste; mínima, meia haste; semibreve, sem haste; colcheia e
         // semicolcheia têm bandeirola quando sozinhas e barra quando há vizinhas no mesmo tempo; pausa é um traço baixo
         const ry = topo + esp * 5 + 8, fim1 = ry + 18;
@@ -184,6 +196,9 @@ const DESENHO = (() => {
       s += '</svg>';
       html += s;
     }
+    if (o.faixa) return `<div class="gf-tab-pilha gf-faixa"><div class="gf-faixa-in">${html}</div>
+      <svg class="gf-faixa-cordas" viewBox="0 0 58 ${H}" width="70" height="${H * 1.2}" aria-hidden="true">${['e', 'B', 'G', 'D', 'A', 'E'].map((n, c) => `<text class="gf-tab-c" x="8" y="${topo + c * esp + 4}">${n}</text>`).join('')}</svg>
+      <i class="gf-cabeca" aria-hidden="true"></i></div>`;
     return `<div class="gf-tab-pilha">${html}</div>`;
   }
 

@@ -1,6 +1,7 @@
-/* Guitarra Fácil · cores e desenhos próprios. O app muda só a cor de destaque, os neutros, a marca e a fonte dos títulos
-   (Art. 56); botões, guias, segmentos, seções, janelas e avisos são os do Kit. Ideia visual: pedal de efeito vermelho
-   sobre grafite de amplificador. */
+/* Guitarra Fácil · cores e desenhos próprios. O app muda só a cor de destaque, a de começar, os neutros, a marca e a
+   fonte dos títulos (Art. 56); botões, guias, segmentos, seções, janelas e avisos são os do Kit. Ideia visual (0.7.0):
+   o palco. Todo braço, tablatura e painel de ferramenta fica num palco escuro, igual no tema claro e no escuro (Art. 56,
+   V), com a nota que soa acesa em vermelho, como o LED do pedal; a cor de começar é a da válvula acesa do amplificador. */
 :root{
   color-scheme:light;
   --kf-font-display:"Big Shoulders Display","Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
@@ -11,6 +12,10 @@
   --gf-vermelho:#C8231A; --gf-vermelho-tx:#A81C14; --gf-vermelho-suave:#F7E1DF;
   --gf-madeira:#2D241F; --gf-traste:#B9B9C1; --gf-corda:#DCD6C8; --gf-marca:#E9E4D9; --gf-pestana:#EFEAE0;
   --gf-nota:#F4F4F6; --gf-nota-tx:#141417; --gf-seta:#FF7A6E;
+  --kf-comecar:#FF9A3C; --kf-comecar-ink:#1E1206;
+  /* o palco: as mesmas cores nos dois temas */
+  --gf-cena:#141418; --gf-cena-luz:#25252C; --gf-cena-2:#1E1E24; --gf-cena-linha:#34343C; --gf-cena-ink:#F2F2F5; --gf-cena-muted:#A6A6B0;
+  --gf-led:#E5281C; --gf-led-tx:#FF7A6E;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   color-scheme:dark;
@@ -88,8 +93,12 @@ body.gf-interna .kf-nav{display:none}
 .gf-controle{display:flex;align-items:center;justify-content:center;gap:12px}
 .gf-faixa-range{width:100%;min-height:44px;accent-color:var(--gf-vermelho)}
 .gf-pulsos{display:flex;justify-content:center;gap:10px;margin:0;padding:0;list-style:none}
-.gf-pulsos li{width:16px;height:16px;border-radius:50%;background:var(--kf-surface-2);box-shadow:inset 0 0 0 1.5px var(--kf-line-2)}
-.gf-pulsos li.gf-on{background:var(--gf-vermelho);box-shadow:none}
+.gf-pulsos li{width:16px;height:16px;border-radius:50%;background:#2A2A31;box-shadow:inset 0 0 0 1.5px #44444D}
+.gf-pulsos li.gf-on{background:var(--gf-led);box-shadow:0 0 12px 2px rgba(229,40,28,.75)}
+/* painel das ferramentas: o número e as luzes no palco, como o visor de um pedal */
+.gf-painel{align-items:center;padding:22px 16px 20px;gap:14px}
+.gf-painel .gf-numero{color:var(--gf-cena-ink)}
+.gf-painel .gf-numero small{color:var(--gf-cena-muted)}
 .gf-pulsos li.gf-forte{width:20px;height:20px}
 
 /* seções que abrem e fecham (a seção do Kit, Art. 70) */
@@ -104,8 +113,19 @@ details.gf-secao>summary:focus-visible{outline:2.5px solid var(--kf-focus);outli
 .gf-secao-in{padding:0 12px 14px}
 
 /* braço */
-.gf-figura{margin:0;background:var(--kf-surface);border-radius:var(--kf-r-cartao);box-shadow:inset 0 0 0 1px var(--kf-line);padding:10px 8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.gf-figura figcaption{font-size:var(--kf-t-apoio);color:var(--kf-muted);padding:6px 6px 0}
+.gf-cena,.gf-figura,.gf-tab-pilha{background:radial-gradient(130% 90% at 50% 0%,var(--gf-cena-luz) 0%,var(--gf-cena) 62%);color:var(--gf-cena-ink);border-radius:var(--kf-r-cartao);box-shadow:inset 0 0 0 1px var(--gf-cena-linha)}
+.gf-figura{margin:0;padding:10px 8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.gf-figura figcaption{font-size:var(--kf-t-apoio);color:var(--gf-cena-muted);padding:6px 6px 0}
+/* palco inteiro (treino e Início): a tablatura e o braço no mesmo fundo */
+.gf-cena{padding:14px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.gf-cena .gf-figura,.gf-cena .gf-tab-pilha{background:none;box-shadow:none;padding-left:0;padding-right:0}
+.gf-cena h2.gf-h,.gf-cena-t{color:var(--gf-cena-ink)}
+.gf-cena .gf-apoio{color:var(--gf-cena-muted)}
+.gf-cena .kf-btn.kf-sec{background:transparent;color:var(--gf-cena-ink);box-shadow:inset 0 0 0 1.5px var(--gf-cena-linha)}
+/* pista: o braço inclinado, a região tocada na frente */
+.gf-pista{perspective:900px;overflow:visible}
+.gf-pista .gf-braco{transform:rotateX(30deg) scale(1.03);transform-origin:50% 78%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion: reduce){.gf-pista .gf-braco{transition:none}}
 .gf-braco{display:block;width:100%;min-width:600px;height:auto;max-height:260px}
 .gf-braco.gf-curto{min-width:0;max-width:420px;margin:0 auto}
 .gf-madeira{fill:var(--gf-madeira)}
@@ -113,40 +133,58 @@ details.gf-secao>summary:focus-visible{outline:2.5px solid var(--kf-focus);outli
 .gf-pestana{stroke:var(--gf-pestana);stroke-width:5}
 .gf-corda{stroke:var(--gf-corda)}
 .gf-marca{fill:var(--gf-marca);opacity:.45}
-.gf-ncasa{font:600 11px var(--kf-font);fill:var(--kf-muted);text-anchor:middle}
-.gf-nota circle{fill:var(--gf-nota);stroke:#000;stroke-opacity:.25;stroke-width:1}
+.gf-ncasa{font:700 13px var(--kf-font-display);fill:var(--gf-cena-muted);text-anchor:middle;letter-spacing:.02em}
+.gf-halo{fill:var(--gf-led);opacity:0;pointer-events:none;transition:opacity .18s}
+.gf-nota.gf-ativa .gf-halo{opacity:.9}
+@media (prefers-reduced-motion: reduce){.gf-halo{transition:none}}
+.gf-nota circle:not(.gf-halo){fill:var(--gf-nota);stroke:#000;stroke-opacity:.25;stroke-width:1}
 .gf-nota text{font:700 11px var(--kf-font);fill:var(--gf-nota-tx);text-anchor:middle;pointer-events:none}
-.gf-partida circle,.gf-raiz circle{fill:var(--gf-vermelho);stroke:none}
+.gf-partida circle:not(.gf-halo),.gf-raiz circle:not(.gf-halo){fill:var(--gf-led);stroke:none}
 .gf-partida text,.gf-raiz text{fill:#fff}
-.gf-fantasma circle{fill:var(--gf-madeira);stroke:var(--gf-nota);stroke-opacity:.5;stroke-width:1.5}
+.gf-fantasma circle:not(.gf-halo){fill:var(--gf-madeira);stroke:var(--gf-nota);stroke-opacity:.5;stroke-width:1.5}
 .gf-fantasma text{fill:var(--gf-nota);opacity:.7}
-.gf-nota.gf-ativa circle{fill:var(--gf-vermelho);stroke:#fff;stroke-width:3;stroke-opacity:1}
+.gf-nota.gf-ativa circle:not(.gf-halo){fill:var(--gf-led);stroke:#fff;stroke-width:2.5;stroke-opacity:1}
 .gf-nota.gf-ativa text{fill:#fff}
-.gf-escolhida circle{fill:var(--gf-nota);stroke:var(--gf-vermelho);stroke-width:3;stroke-opacity:1}
+/* as próximas notas, antes de soar: a seguinte com o anel vermelho, as outras mais apagadas */
+.gf-nota[class*="gf-prox"] circle:not(.gf-halo){fill:var(--gf-cena-2);stroke:var(--gf-cena-muted);stroke-width:1.5;stroke-opacity:1}
+.gf-nota[class*="gf-prox"] text{fill:var(--gf-cena-ink);opacity:1}
+.gf-nota.gf-prox1 circle:not(.gf-halo){stroke:var(--gf-led-tx);stroke-width:2.5}
+.gf-nota.gf-prox2{opacity:.8}.gf-nota.gf-prox3{opacity:.6}
+.gf-escolhida circle:not(.gf-halo){fill:var(--gf-nota);stroke:var(--gf-led);stroke-width:3;stroke-opacity:1}
 .gf-seta{fill:none;stroke:var(--gf-seta);stroke-width:2;stroke-linecap:round}
 .gf-ponta{fill:var(--gf-seta)}
 .gf-alvo{fill:transparent;cursor:pointer;outline:none}
-.gf-alvo:focus-visible{stroke:var(--kf-focus);stroke-width:2.5}
+.gf-alvo:focus-visible{stroke:#F2F2F5;stroke-width:2.5}
 .gf-toque .gf-alvo:hover{fill:rgba(255,255,255,.08)}
 
 /* tablatura */
-.gf-tab-pilha{display:flex;flex-direction:column;gap:6px;background:var(--kf-surface);border-radius:var(--kf-r-cartao);box-shadow:inset 0 0 0 1px var(--kf-line);padding:10px 6px;overflow:hidden}
+.gf-tab-pilha{display:flex;flex-direction:column;gap:6px;padding:10px 6px;overflow:hidden}
 .gf-tab{display:block;max-width:100%;height:auto}
-.gf-tab-l{stroke:var(--kf-line-2);stroke-width:1}
-.gf-tab-b{stroke:var(--kf-muted);stroke-width:1.2}
-.gf-tab-c{font:600 10px var(--kf-font-mono);fill:var(--kf-muted)}
-.gf-tab-fundo{fill:var(--kf-surface)}
-.gf-tab-n{font:700 12px var(--kf-font-mono);fill:var(--kf-ink);text-anchor:middle}
-.gf-tab-t{font:700 10px var(--kf-font);fill:var(--gf-vermelho-tx);text-anchor:middle}
+.gf-tab-l{stroke:var(--gf-cena-linha);stroke-width:1}
+.gf-tab-b{stroke:var(--gf-cena-muted);stroke-width:1.2}
+.gf-tab-c{font:600 10px var(--kf-font-mono);fill:var(--gf-cena-muted)}
+.gf-tab-fundo{fill:var(--gf-cena)}
+.gf-tab-n{font:700 12px var(--kf-font-mono);fill:var(--gf-cena-ink);text-anchor:middle}
+.gf-tab-t{font:700 10px var(--kf-font);fill:var(--gf-led-tx);text-anchor:middle}
 .gf-tab-col{fill:transparent}
-.gf-tab-pm{stroke:var(--gf-vermelho-tx);stroke-width:1.2;stroke-dasharray:3 3}
-.gf-tab-ev.gf-on .gf-tab-col{fill:var(--gf-vermelho-suave)}
-.gf-tab-ev.gf-on .gf-tab-fundo{fill:var(--gf-vermelho)}
+.gf-tab-pm{stroke:var(--gf-led-tx);stroke-width:1.2;stroke-dasharray:3 3}
+/* técnicas desenhadas: ligadura do hammer-on e do pull-off, traço do slide, seta do bend e onda do vibrato */
+.gf-tab-lig{fill:none;stroke:var(--gf-cena-muted);stroke-width:1.2}
+.gf-tab-sl{fill:none;stroke:var(--gf-cena-ink);stroke-width:1.3;stroke-linecap:round}
+.gf-tab-bend,.gf-tab-vib{fill:none;stroke:var(--gf-led-tx);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.gf-tab-ev.gf-on .gf-tab-col{fill:rgba(229,40,28,.18)}
+.gf-tab-ev.gf-on .gf-tab-fundo{fill:var(--gf-led)}
 .gf-tab-ev.gf-on .gf-tab-n{fill:#fff}
-.gf-ritmo,.gf-ritmo-o{fill:var(--kf-muted)}
-.gf-ritmo-h{stroke:var(--kf-muted);stroke-width:1.4}
-.gf-ritmo-b{stroke:var(--kf-muted);stroke-width:3}
-.gf-ritmo-f{fill:none;stroke:var(--kf-muted);stroke-width:1.6;stroke-linecap:round}
+.gf-ritmo,.gf-ritmo-o{fill:var(--gf-cena-muted)}
+.gf-ritmo-h{stroke:var(--gf-cena-muted);stroke-width:1.4}
+.gf-ritmo-b{stroke:var(--gf-cena-muted);stroke-width:3}
+.gf-ritmo-f{fill:none;stroke:var(--gf-cena-muted);stroke-width:1.6;stroke-linecap:round}
+/* a faixa do palco: a tablatura numa linha só, que corre por baixo da linha de leitura */
+.gf-cena .gf-faixa{position:relative;padding:0;height:160px;margin:-14px -12px 4px;background:#19191E;border-radius:var(--kf-r-cartao) var(--kf-r-cartao) 0 0;box-shadow:inset 0 -1px 0 var(--gf-cena-linha)}
+.gf-faixa-in{position:absolute;left:0;top:4px;will-change:transform}
+.gf-faixa-in .gf-tab{max-width:none;width:auto;height:152px}
+.gf-faixa-cordas{position:absolute;left:0;top:4px;width:70px;height:152px;background:linear-gradient(90deg,#19191E 62%,rgba(25,25,30,0));pointer-events:none}
+.gf-cabeca{position:absolute;left:76px;top:18px;width:2px;height:96px;margin-left:-1px;background:var(--gf-led);box-shadow:0 0 10px 1px rgba(229,40,28,.7);border-radius:1px}
 
 /* diagrama de acorde */
 .gf-diag{display:block;width:150px;height:auto;margin:0 auto}
@@ -163,7 +201,7 @@ details.gf-secao>summary:focus-visible{outline:2.5px solid var(--kf-focus);outli
 /* treino: contagem e andamento */
 /* a contagem aparece por cima do braço, sem empurrar a tela */
 .gf-palco{position:relative}
-.gf-contagem{position:absolute;inset:0;display:grid;place-items:center;margin:0;font:900 72px/1 var(--kf-font-display);color:#fff;background:rgba(11,11,13,.6);border-radius:inherit;pointer-events:none}
+.gf-contagem{position:absolute;inset:0;display:grid;place-items:center;margin:0;font:900 72px/1 var(--kf-font-display);color:#fff;text-shadow:0 0 18px rgba(229,40,28,.8);background:rgba(11,11,13,.6);border-radius:inherit;pointer-events:none}
 .gf-contagem:empty{display:none}
 .gf-andamento{display:flex;align-items:center;gap:6px}
 .gf-andamento output{font:800 20px/1 var(--kf-font-display);min-width:3.2ch;text-align:center;font-variant-numeric:tabular-nums}
@@ -177,13 +215,15 @@ details.gf-secao>summary:focus-visible{outline:2.5px solid var(--kf-focus);outli
 
 /* afinador */
 .gf-ponteiro{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
-.gf-ponteiro .gf-esc{stroke:var(--kf-line-2);stroke-width:2}
+.gf-ponteiro .gf-esc{stroke:#55555F;stroke-width:2}
 .gf-ponteiro .gf-meio{stroke:var(--kf-ok);stroke-width:3}
 .gf-ponteiro .gf-agulha{stroke:var(--gf-vermelho);stroke-width:3.5;stroke-linecap:round;transition:transform .12s linear}
-.gf-ponteiro .gf-eixo{fill:var(--kf-ink)}
-.gf-ponteiro-t{font:600 12px var(--kf-font);fill:var(--kf-muted)}
-.gf-ponteiro.gf-parado .gf-agulha{stroke:var(--kf-line-2)}
-.gf-ponteiro.gf-certo .gf-agulha{stroke:var(--kf-ok)}
+.gf-ponteiro .gf-meio{stroke:#3DBE6E}
+.gf-ponteiro .gf-agulha{stroke:var(--gf-led)}
+.gf-ponteiro .gf-eixo{fill:var(--gf-cena-ink)}
+.gf-ponteiro-t{font:600 12px var(--kf-font);fill:var(--gf-cena-muted)}
+.gf-ponteiro.gf-parado .gf-agulha{stroke:#55555F}
+.gf-ponteiro.gf-certo .gf-agulha{stroke:#3DBE6E}
 @media (prefers-reduced-motion: reduce){.gf-ponteiro .gf-agulha{transition:none}}
 
 .gf-so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

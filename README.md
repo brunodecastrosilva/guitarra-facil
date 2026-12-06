@@ -2,9 +2,11 @@
 
 Treinos de guitarra elétrica do primeiro contato ao estudo avançado, com o braço virtual, a tablatura e o som
 trabalhando juntos. Identidade: pedal de efeito vermelho sobre grafite de amplificador, escuro de fábrica e títulos em
-Big Shoulders Display.
+Big Shoulders Display. Ideia visual (0.7.0): o palco, um fundo escuro igual nos dois temas onde ficam todo braço, toda
+tablatura e o painel das ferramentas, com a nota que soa acesa em vermelho; no treino, o braço inclinado em pista e a
+tablatura correndo por baixo da linha de leitura. Cor de começar: a da válvula acesa, `#FF9A3C` com texto `#1E1206`.
 
-**Fase de testes** · versão 0.6.0 · Kit Fácil 0.9.1 · <https://brunodecastrosilva.github.io/guitarra-facil/>
+**Fase de testes** · versão 0.7.0 · Kit Fácil 0.9.1 · <https://brunodecastrosilva.github.io/guitarra-facil/>
 
 O app faz parte do Projeto Fácil. O [Código do Projeto Fácil](comum/CODIGO.md) e os [Anexos](comum/ANEXOS.md) têm
 precedência sobre este README.

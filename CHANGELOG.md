@@ -3,6 +3,17 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.7.0 · 2026-12-06
+
+O app ganha um visual próprio, pedido pelo Bruno: o palco. A ideia veio do estudo de vídeos de solos tocados num braço em
+3D, refeita com as cores e o desenho do Guitarra Fácil.
+
+- **Palco em todas as telas:** todo braço (roteiro, palco, Explorar, Estúdio e Início), toda tablatura e o painel do Metrônomo, da Bateria e do Afinador ficam num palco escuro, igual no tema claro e no escuro (Anexo IX, Art. 56, V). A nota que soa acende em vermelho com brilho, como o LED do pedal; as luzes do Metrônomo e da Bateria também acendem assim.
+- **Palco do treino em pista:** o braço fica inclinado, com a região tocada na frente; a tablatura vira uma faixa numa linha só que corre por baixo de uma linha vermelha, no tempo do som; e as três notas seguintes aparecem no braço antes de soar, a próxima com anel vermelho. Antes, só a nota que soava acendia e a tablatura pulava de linha em linha. Com movimento reduzido, a faixa anda nota a nota e o braço não se move.
+- **Técnicas desenhadas na tablatura:** ligadura entre as notas do hammer-on e do pull-off, traço do slide, seta do bend (um tom, como o som) e onda do vibrato pela duração da nota. Antes eram só letras em cima.
+- **Início:** a Sessão de hoje vira o palco da tela, com a primeira parte do próximo treino desenhada no braço inclinado.
+- **Cor de começar:** Começar, Tocar de novo, Ouvir, Ligar o microfone e Ver a sessão de hoje ficam na cor da válvula acesa (`#FF9A3C`, texto `#1E1206`). O vermelho continua só para excluir nos botões (Anexo IX, Art. 66, § 1º) e para a nota acesa nos desenhos.
+
 ## 0.6.0 · 2026-12-01
 
 Revisão a fundo, tela por tela, pedida pelo Bruno. O app sai da espera.

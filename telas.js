@@ -125,11 +125,16 @@ TELAS.inicio = {
     const favs = DADOS.favoritos().map(DADOS.buscar).filter(Boolean).slice(0, 5);
     const feitos = caminho.filter(e => DADOS.estadoEx(e.id).limpos).length;
     const sessao = SESSAO.atual();
+    // no palco do Início, o primeiro treino com notas da sessão (ou o próximo passo), desenhado no braço em pista
+    const comNotas = e => e && e.tipo !== 'preparo' && e.partes && e.partes.length;
+    const palco = (sessao ? SESSAO.fila(sessao).slice(sessao.pos || 0).map(DADOS.buscar).find(comNotas) : null) || [proximo, ...caminho].find(comNotas);
     return `
-      <section class="gf-pilha" aria-labelledby="h-sessao">
+      <section class="gf-cena" aria-labelledby="h-sessao">
         <h2 class="gf-h" id="h-sessao">Sessão de hoje</h2>
         <p class="gf-apoio">${sessao ? `${plural(SESSAO.fila(sessao).length, 'treino', 'treinos')} em ${minutosSessao} min, da preparação ao encerramento.` : `Preparação, aquecimento, treino principal, aplicação e encerramento, em ${minutosSessao} min. O tempo e os treinos se trocam na sessão.`}</p>
-        <button type="button" class="kf-btn kf-pri" id="ver-sessao">${sessao && sessao.pos ? 'Continuar a sessão de hoje' : 'Ver a sessão de hoje'}</button>
+        ${palco ? `<figure class="gf-figura gf-pista">${DESENHO.parte(palco.partes[0].evs, { canhoto: canhoto(), rotulo: `Primeira parte de #${palco.id}: a nota vermelha é onde começa e os números são os dedos` })}
+          <figcaption>${sessao ? 'Na sessão' : 'Próximo'}: #${esc(palco.id)} · ${esc(palco.objetivo)}</figcaption></figure>` : ''}
+        <button type="button" class="kf-btn kf-comecar" id="ver-sessao">${ICONE.play}${sessao && sessao.pos ? 'Continuar a sessão de hoje' : 'Ver a sessão de hoje'}</button>
       </section>
       ${p.nivel === 1 && proximo ? `<section class="gf-pilha" aria-labelledby="h-prox"><h2 class="gf-h" id="h-prox">Próximo passo</h2><ul class="gf-lista">${linhaEx(proximo)}</ul></section>` : ''}
       ${exUlt ? `<section class="gf-pilha" aria-labelledby="h-cont"><h2 class="gf-h" id="h-cont">Continuar</h2><ul class="gf-lista">${linhaEx(exUlt)}</ul></section>` : ''}

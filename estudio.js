@@ -91,7 +91,7 @@ const ESTUDIO = (() => {
       if (!DADOS.ideia(id)) return '';
       return `<button type="button" class="kf-btn kf-sec gf-icone" data-acao="mais" aria-label="Mais ações da ideia" title="Mais ações">${ICONE.reticencias}</button>
         <button type="button" class="kf-btn kf-sec" data-acao="treinar">Treinar</button>
-        <button type="button" class="kf-btn kf-pri" data-acao="ouvir">${ED.tocando ? ICONE.parar + 'Parar' : ICONE.play + 'Ouvir'}</button>`;
+        <button type="button" class="kf-btn kf-comecar" data-acao="ouvir">${ED.tocando ? ICONE.parar + 'Parar' : ICONE.play + 'Ouvir'}</button>`;
     },
     acao(nome, [id]) {
       const i = DADOS.ideia(id); if (!i) return;

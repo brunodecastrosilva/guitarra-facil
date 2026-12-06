@@ -211,6 +211,27 @@ test('treino: abre no roteiro com cada parte desenhada, ouvir a parte e Começar
   await a.fechar();
 });
 
+test('palco em pista: a tablatura corre no tempo do som e o braço mostra a nota que soa e as três seguintes', async () => {
+  const a = await abrir();
+  const p = a.page;
+  await p.evaluate(() => DADOS.mudarPerfil({ voltas: 2, contagem: false, metronomo: false }));
+  await ir(p, 'treino/0030');
+  await p.click('[data-acao="comecar"]');
+  await p.locator('#palco-tab .gf-faixa svg.gf-tab').first().waitFor();
+  assert.equal(await p.locator('#palco-tab svg.gf-tab').count(), 1, 'a faixa é uma linha só');
+  assert.ok(await p.locator('#palco-braco.gf-pista').count(), 'o braço do palco fica em pista');
+  await esperar(async () => (await p.locator('#palco-braco .gf-ativa').count()) > 0, 5000);
+  assert.equal(await p.locator('#palco-braco .gf-prox1').count() > 0, true, 'a próxima nota aparece antes de soar');
+  const x = () => p.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('#palco-tab .gf-faixa-in')).transform).m41);
+  const x1 = await x(); await p.waitForTimeout(600); const x2 = await x();
+  assert.ok(x2 < x1, `a faixa anda para a esquerda (${x1} → ${x2})`);
+  await p.click('[data-acao="parar"]');
+  assert.equal(await p.locator('#palco-braco .gf-ativa').count(), 0);
+  assert.ok(await p.locator('#palco-braco .gf-prox1').count() > 0, 'parado, o braço mostra por onde começar');
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
+
 test('treino: no fim o som para, a pessoa diz se saiu limpo e o Progresso separa praticado de limpo', async () => {
   const a = await abrir();
   const p = a.page;
