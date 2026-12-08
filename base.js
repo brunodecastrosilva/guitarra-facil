@@ -1,6 +1,6 @@
 /* Guitarra Fácil · base: versão, atalhos de página, texto e ícones. Carregado antes de todos os outros arquivos do app. */
 'use strict';
-const VERSAO = '0.12.0';
+const VERSAO = '0.13.0';
 const $ = (q, r = document) => r.querySelector(q);
 const $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,6 +42,7 @@ const ICONE = {
   reticencias: svgI('<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'),
   mic: svgI('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
   seta: svgI('<path d="m9 6 6 6-6 6"/>'),
+  filtro: svgI('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
   sortear: svgI('<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/>'),
   sessao: svgI('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="m9 15 2 2 4-4"/>'),
   chama: svgI('<path d="M12 2.5c1.2 3.2 5.5 5.6 5.5 10.6a5.5 5.5 0 0 1-11 0c0-2.8 1.6-4.4 2.8-5.6.3 1.8 1.3 2.9 2.7 3.3 0-3.2-1.1-5.7 0-8.3z"/>'),

@@ -8,8 +8,12 @@ const PLAYLISTS = (() => {
   const SIT = [['quero', 'Quero tocar'], ['aprendendo', 'Aprendendo'], ['toco', 'Já toco']];
   const nomeSit = id => (SIT.find(s => s[0] === id) || SIT[0])[1];
   /* filtros da tela da playlist: valem enquanto a pessoa fica nela; a ordem escolhida fica guardada no aparelho */
-  const FILTRO_PL = { sit: '', banda: '', q: '' };
+  const FILTRO_PL = { sit: '', banda: '', q: '', aberto: false };
   const limparFiltros = () => { FILTRO_PL.sit = ''; FILTRO_PL.banda = ''; FILTRO_PL.q = ''; };
+  /* a lista que mude por filtro, busca ou ordem chega com o movimento do Kit (Anexos, Art. 72); 424 linhas animadas
+     uma a uma travariam, então a lista inteira entra de uma vez */
+  let animarLista = false;
+  const mudarVista = f => { f(); animarLista = true; APP.redesenhar(); };
   const ORDENS = [['playlist', 'Da playlist'], ['musica', 'Música, de A a Z'], ['banda', 'Banda, de A a Z'], ['sit', 'Situação']];
   const ordemAtual = () => { const o = DADOS.aparelho().ordemPl; return ORDENS.some(x => x[0] === o) ? o : 'playlist'; };
   const ABC = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true, ignorePunctuation: true });
@@ -94,8 +98,22 @@ const PLAYLISTS = (() => {
         d.querySelectorAll('[data-seg-mu-sit]').forEach(b => b.onclick = () => { sit = b.dataset.segMuSit; d.querySelectorAll('[data-seg-mu-sit]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
         $('#mu-salvar', d).onclick = () => { m.sit = sit; m.nota = $('#mu-nota', d).value.trim().slice(0, 140); DADOS.salvarLista(l); KitFacil.dialogo.fechar(true); APP.redesenhar(); };
         $('#mu-tirar', d).onclick = () => KitFacil.dialogo.confirmar({ titulo: 'Remover a música?', texto: `"${m.titulo}" sai da playlist ${l.nome}.`, ok: 'Remover', desfaz: 'Dá para colar de novo depois.',
-          aoConfirmar: () => { l.musicas = l.musicas.filter(x => x.id !== m.id); DADOS.salvarLista(l); APP.redesenhar(); KitFacil.avisar('Música removida.'); } });
+          aoConfirmar: () => { const li = $(`#lista-musicas [data-musica="${CSS.escape(m.id)}"]`), linha = li && li.closest('li');
+            const prox = linha && linha.nextElementSibling && $('[data-musica]', linha.nextElementSibling), copia = linha && linha.cloneNode(true);
+            l.musicas = l.musicas.filter(x => x.id !== m.id); DADOS.salvarLista(l); APP.redesenhar(); recolher(copia, prox && prox.dataset.musica); KitFacil.avisar('Música removida.'); } });
       } });
+  }
+  /* a linha removida sai encolhendo no lugar dela: uma cópia sem ids nem dados, que some sozinha (o código e os testes
+     não esperam a animação) */
+  function recolher(copia, idProx) {
+    const ul = $('#lista-musicas'); if (!copia || !ul || !copia.animate || KitFacil.movimento.reduzido()) return;
+    [copia, ...copia.querySelectorAll('*')].forEach(n => { n.removeAttribute('id'); Object.keys(n.dataset || {}).forEach(k => delete n.dataset[k]); });
+    copia.setAttribute('aria-hidden', 'true'); copia.inert = true; copia.style.overflow = 'hidden'; copia.style.contentVisibility = 'visible';
+    const prox = idProx && $(`[data-musica="${CSS.escape(idProx)}"]`, ul);
+    ul.insertBefore(copia, prox ? prox.closest('li') : null);
+    const h = copia.getBoundingClientRect().height;
+    const a = copia.animate([{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: KitFacil.movimento.ms, easing: KitFacil.movimento.css, fill: 'forwards' });
+    a.onfinish = a.oncancel = () => copia.remove();
   }
   function opcoes(l) {
     KitFacil.dialogo.abrir({ titulo: l.nome, sub: 'Playlist', classe: 'kf-curto', nome: 'playlist-mais',
@@ -141,13 +159,19 @@ const PLAYLISTS = (() => {
         : ms.length ? KitFacil.ui.vazio({ titulo: 'Nenhuma música com esses filtros', texto: 'Mude a busca, a banda ou a situação, ou limpe os filtros para ver a playlist inteira.', acao: limpar })
           : KitFacil.ui.vazio({ titulo: 'Playlist vazia', texto: 'Toque em <b>Colar músicas</b> e cole as músicas, uma por linha.' });
       const bs = bandas(ms);
+      const ativos = (FILTRO_PL.sit ? 1 : 0) + (FILTRO_PL.banda !== '' ? 1 : 0), ordem = ordemAtual();
+      const vista = [filtrando || ordem !== 'playlist' ? `${vis.length === ms.length ? 'Todas as' : `Mostrando ${vis.length.toLocaleString('pt-BR')} de`} ${plural(ms.length, 'música', 'músicas')}` : '',
+        ordem !== 'playlist' ? `em ordem de ${{ musica: 'música, de A a Z', banda: 'banda, de A a Z', sit: 'situação' }[ordem]}` : ''].filter(Boolean).join(', ');
       const filtros = ms.length ? `<div class="gf-pl-filtros">
-          <div class="gf-campo gf-pl-busca"><label class="kf-rotulo" for="pl-busca">Buscar música ou banda</label><input id="pl-busca" class="kf-entrada" type="search" placeholder="Por exemplo: Hallowed, Maiden" value="${esc(FILTRO_PL.q)}" autocomplete="off" enterkeyhint="search"></div>
-          ${escolhaHTML('pl-banda', 'Banda', [['', `Todas (${bs.length})`], ...bs.map(([k, n, q]) => [k, `${n} (${q})`])], FILTRO_PL.banda)}
-          ${escolhaHTML('pl-ordem', 'Ordem', ORDENS, ordemAtual())}
-          <div class="gf-pl-sit">${segmento('pl-sit', 'Mostrar', [['', 'Todas'], ['quero', 'Quero', 'Quero tocar'], ['aprendendo', 'Aprendendo'], ['toco', 'Já toco']], FILTRO_PL.sit)}</div>
+          <div class="gf-pl-busca-linha"><div class="gf-campo gf-pl-busca"><label class="kf-rotulo" for="pl-busca">Buscar música ou banda</label><input id="pl-busca" class="kf-entrada" type="search" placeholder="Por exemplo: Hallowed, Maiden" value="${esc(FILTRO_PL.q)}" autocomplete="off" enterkeyhint="search"></div>
+            <button type="button" class="kf-btn kf-sec gf-pl-mais-filtros" data-pl-filtros aria-expanded="${FILTRO_PL.aberto}" aria-controls="pl-painel">${ICONE.filtro}Filtros${ativos ? ` <span class="gf-pl-n" aria-label="${plural(ativos, 'filtro ligado', 'filtros ligados')}">${ativos}</span>` : ''}</button></div>
+          ${FILTRO_PL.aberto ? `<div class="gf-pl-painel" id="pl-painel" data-kf-exp="pl-painel">
+            ${escolhaHTML('pl-banda', 'Banda', [['', `Todas (${bs.length})`], ...bs.map(([k, n, q]) => [k, `${n} (${q})`])], FILTRO_PL.banda)}
+            ${escolhaHTML('pl-ordem', 'Ordem', ORDENS, ordem)}
+            <div class="gf-pl-sit">${segmento('pl-sit', 'Mostrar', [['', 'Todas'], ['quero', 'Quero', 'Quero tocar'], ['aprendendo', 'Aprendendo'], ['toco', 'Já toco']], FILTRO_PL.sit)}</div>
+          </div>` : ''}
         </div>
-        ${filtrando && vis.length ? `<div class="gf-pl-conta"><p class="kf-ajuda" role="status">${vis.length === 1 ? 'Mostrando 1' : `Mostrando ${vis.length.toLocaleString('pt-BR')}`} de ${plural(ms.length, 'música', 'músicas')}.</p>${limpar}</div>` : ''}` : '';
+        ${vista && vis.length ? `<div class="gf-pl-conta"><p class="kf-ajuda" role="status">${esc(vista)}.</p>${filtrando ? limpar : ''}</div>` : ''}` : '';
       return `<header class="gf-pilha"><p class="gf-apoio">${esc(resumo(l))}. Toque numa música para ouvir, ver a tablatura ou anotar.</p>
           ${l.url ? `<a class="kf-btn kf-comecar gf-largo" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${ICONE.play}Abrir a playlist</a>` : ''}</header>
         ${filtros}
@@ -155,15 +179,17 @@ const PLAYLISTS = (() => {
     },
     ligar(r, [id]) {
       const l = DADOS.lista(id); if (!l) return;
-      r.querySelectorAll('[data-seg-pl-sit]').forEach(b => b.onclick = () => { FILTRO_PL.sit = b.dataset.segPlSit; APP.redesenhar(); });
-      r.querySelectorAll('[data-limpar-filtros]').forEach(b => b.onclick = () => { limparFiltros(); APP.redesenhar(); });
+      r.querySelectorAll('[data-seg-pl-sit]').forEach(b => b.onclick = () => mudarVista(() => { FILTRO_PL.sit = b.dataset.segPlSit; }));
+      r.querySelectorAll('[data-limpar-filtros]').forEach(b => b.onclick = () => mudarVista(limparFiltros));
+      r.querySelectorAll('[data-pl-filtros]').forEach(b => b.onclick = () => { FILTRO_PL.aberto = !FILTRO_PL.aberto; APP.redesenhar({ foco: '[data-pl-filtros]' }); });
       const banda = $('#pl-banda', r), ordem = $('#pl-ordem', r), busca = $('#pl-busca', r);
-      if (banda) banda.onchange = () => { FILTRO_PL.banda = banda.value; APP.redesenhar(); };
-      if (ordem) ordem.onchange = () => { DADOS.mudarAparelho({ ordemPl: ordem.value }); APP.redesenhar(); };
-      if (busca) { let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { FILTRO_PL.q = busca.value.slice(0, 80); APP.redesenhar({ foco: '#pl-busca' }); }, 250); }; }
+      if (banda) banda.onchange = () => mudarVista(() => { FILTRO_PL.banda = banda.value; });
+      if (ordem) ordem.onchange = () => mudarVista(() => DADOS.mudarAparelho({ ordemPl: ordem.value }));
+      if (busca) { let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { FILTRO_PL.q = busca.value.slice(0, 80); animarLista = true; APP.redesenhar({ foco: '#pl-busca' }); }, 250); }; }
+      if (animarLista) { animarLista = false; const alvo = $('#lista-musicas', r) || $('.kf-vazio', r); if (alvo) KitFacil.movimento.entrar(alvo); }
       r.querySelectorAll('[data-musica]').forEach(b => b.onclick = () => musica(l, b.dataset.musica));
     },
-    preparar(args, novo) { if (novo) limparFiltros(); },
+    preparar(args, novo) { if (novo) { limparFiltros(); FILTRO_PL.aberto = false; animarLista = false; } },
     acoes([id]) {
       if (!DADOS.lista(id)) return '';
       return `<button type="button" class="kf-btn kf-sec gf-icone" data-acao="opcoes" aria-label="Opções da playlist">${ICONE.reticencias}</button>

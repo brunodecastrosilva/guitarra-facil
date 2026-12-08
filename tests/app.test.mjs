@@ -452,6 +452,7 @@ test('Playlists: nova playlist colando músicas, situação e anotação, links 
   await p.click('#mu-salvar');
   await esperar(async () => !(await p.evaluate(() => KitFacil.dialogo.aberto())));
   assert.match(await p.textContent('#lista-musicas'), /Aprendendo · Riff limpo a 140 bpm/);
+  await p.click('[data-pl-filtros]');
   await p.click('[data-seg-pl-sit="aprendendo"]');
   assert.equal(await p.locator('#lista-musicas li').count(), 1);
   // colar mais músicas pela barra de ações
@@ -720,6 +721,11 @@ test('a playlist 384 já vem no app: 424 músicas, sem contar como dado da pesso
   await p.reload();
   await p.locator('#tela .kf-titulo').waitFor();
   assert.equal(await p.evaluate(() => DADOS.lista('pl-384')), null);
+  // nem quando a marca de exclusão vence (400 dias): a marca de semente não vence (0.13.0)
+  await p.evaluate(() => { const k = 'guitarrafacil.db', d = JSON.parse(localStorage.getItem(k)); d.del = {}; localStorage.setItem(k, JSON.stringify(d)); });
+  await p.reload();
+  await p.locator('#tela .kf-titulo').waitFor();
+  assert.equal(await p.evaluate(() => DADOS.lista('pl-384')), null);
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });
@@ -742,7 +748,11 @@ test('playlist: busca, filtro por banda, ordem A–Z guardada no aparelho e Limp
   await p.click('[data-limpar-filtros]');
   await p.waitForFunction(() => document.querySelectorAll('#lista-musicas .gf-linha').length === 424);
   assert.equal(await p.inputValue('#pl-busca'), '');
-  // banda
+  // banda, ordem e situação ficam no botão Filtros, que abre e fecha
+  assert.equal(await p.$('#pl-banda'), null, 'os filtros começam recolhidos');
+  await p.click('[data-pl-filtros]');
+  await p.locator('#pl-banda').waitFor({ state: 'attached' });
+  assert.equal(await p.getAttribute('[data-pl-filtros]', 'aria-expanded'), 'true');
   await escolher(p, '#pl-banda', 'iron maiden');
   await p.waitForFunction(() => document.querySelectorAll('#lista-musicas .gf-linha').length < 424);
   const im = await linhas();
@@ -757,9 +767,13 @@ test('playlist: busca, filtro por banda, ordem A–Z guardada no aparelho e Limp
   assert.equal(await p.evaluate(() => DADOS.aparelho().ordemPl), 'musica');
   assert.equal(l.musicas[0].titulo, '18 and Life', 'a ordem guardada da playlist não muda');
   // banda de A a Z, todas as bandas; ao sair e voltar, a ordem fica e os filtros limpam
+  assert.match(await p.textContent('[data-pl-filtros]'), /Filtros\s*1/, 'o botão mostra quantos filtros estão ligados');
   await escolher(p, '#pl-ordem', 'banda');
   await ir(p, 'playlists'); await ir(p, 'playlist/pl-384');
   await p.locator('#lista-musicas').waitFor();
+  assert.match(await p.textContent('.gf-pl-conta'), /Todas as 424 músicas, em ordem de banda/);
+  await p.click('[data-pl-filtros]');
+  await p.locator('#pl-ordem').waitFor({ state: 'attached' });
   assert.equal(await p.inputValue('#pl-ordem'), 'banda');
   assert.equal(await p.inputValue('#pl-banda'), '');
   const bs = (await linhas()).map(x => x[2]);
@@ -770,6 +784,13 @@ test('playlist: busca, filtro por banda, ordem A–Z guardada no aparelho e Limp
   await p.locator('.kf-vazio', { hasText: 'Nenhuma música com esses filtros' }).waitFor();
   await p.click('.kf-vazio [data-limpar-filtros]');
   await p.waitForFunction(() => document.querySelectorAll('#lista-musicas .gf-linha').length === 424);
+  // remover uma música: a linha sai encolhendo (uma cópia sem dados), a de verdade já saiu
+  const antes = await p.$$eval('#lista-musicas [data-musica]', b => b.length);
+  await p.click('#lista-musicas [data-musica]');
+  await p.click('#mu-tirar');
+  await p.locator('[data-kf-dialogo="confirmar"]').waitFor();
+  await p.click('[data-kf-dialogo="confirmar"] [data-kf-ok]');
+  await p.waitForFunction(n => document.querySelectorAll('#lista-musicas [data-musica]').length === n - 1, antes);
   // segmentos com 44 px (Kit 0.9.3)
   assert.equal(await p.$eval('.kf-seg button', b => Math.round(b.getBoundingClientRect().height)), 44);
   assert.deepEqual(a.erros, []);

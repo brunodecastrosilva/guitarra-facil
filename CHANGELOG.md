@@ -3,6 +3,17 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.13.0 · 2026-12-08
+
+Pedido do Bruno: "Faça todas as correções e melhorias apontadas" (pendências 4 a 8 da auditoria da 0.11.1 e os riscos da 0.12.0).
+
+- **Filtros da playlist recolhidos:** a busca fica à vista; banda, ordem e situação abrem no botão Filtros, que mostra quantos estão ligados. No celular, a lista começava na metade da tela; agora começa logo abaixo da busca. Com uma ordem que não é a da playlist, a linha de cima diz qual é.
+- **Movimento:** trocar filtro, busca ou ordem faz a lista entrar com o movimento do Kit (600 ms), de uma vez (animar 424 linhas uma a uma travaria). A música removida sai encolhendo no lugar dela.
+- **Casas do braço de tocar (Anexos, Art. 16, IV):** eram 45 × 24 px; agora têm pelo menos 56 × 44 px nas Escalas, no Explorar e no estúdio, e 57 × 44 no Tocar livre (braço inclinado). O braço fica no tamanho real e a figura rola para o lado.
+- **Fontes sem internet:** o service worker guarda as fontes (só as partes latinas) já na instalação; antes, só a partir da segunda abertura.
+- **Playlist 384:** apagada, não voltava só enquanto existisse a marca de exclusão, que vence em 400 dias. Agora há uma marca de semente por aparelho, que não vence. Restaurar os padrões de fábrica deixa o app como novo e a 384 volta, como para quem instala.
+- **Kit Fácil 0.9.4:** resumos dos Ajustes quebram a linha em vez de cortar; barra de guias que rola esmaece a borda por onde continua.
+
 ## 0.12.0 · 2026-12-08
 
 Pedido do Bruno: corrigir os 3 pontos da auditoria e pôr filtros e ordem nas músicas.

@@ -10,7 +10,7 @@ const DADOS = (() => {
   const PREFIXO = 'guitarrafacil.', CHAVE = PREFIXO + 'db', CHAVE_APARELHO = PREFIXO + 'aparelho';
   const COLECOES = ['pratica', 'fav', 'ideias', 'andamento', 'listas'];
   const PERFIL_PADRAO = { nivel: 1, mao: 'destro', afin: 'padrao', notacao: 'nomes', metronomo: true, contagem: true, voltas: 2, metaSemana: 60, metaMes: '', metaTri: '', t: 0 };
-  const vazio = () => ({ v: 1, pratica: {}, fav: {}, ideias: {}, andamento: {}, listas: {}, perfil: { ...PERFIL_PADRAO }, del: {} });
+  const vazio = () => ({ v: 1, pratica: {}, fav: {}, ideias: {}, andamento: {}, listas: {}, perfil: { ...PERFIL_PADRAO }, del: {}, semente: {} });
   const lerLS = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padrao; } catch { return padrao; } };
   const gravarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
@@ -49,6 +49,7 @@ const DADOS = (() => {
     Object.keys(o.listas).forEach(id => { o.listas[id] = limparLista(o.listas[id], id); });
     o.perfil = { ...PERFIL_PADRAO, ...(d.perfil || {}) };
     o.del = d.del && typeof d.del === 'object' ? d.del : {};
+    o.semente = d.semente && typeof d.semente === 'object' && !Array.isArray(d.semente) ? d.semente : {};
     return o;
   }
   let db = normalizar(lerLS(CHAVE, null));
@@ -139,10 +140,15 @@ const DADOS = (() => {
   function salvarLista(l) { l.t = agora(); db.listas[l.id] = l; delete db.del['listas:' + l.id]; salvar(); return l; }
   function apagarLista(id) { delete db.listas[id]; db.del['listas:' + id] = agora(); salvar(); }
   /* playlist que já vem no app (desde a 0.11.0): entra uma vez, com data antiga, para que qualquer mudança feita em
-     outro aparelho vença na junção com a nuvem; se foi apagada (marca em del), não volta */
+     outro aparelho vença na junção com a nuvem. Entra uma vez só por aparelho (marca em db.semente, que não vence como as
+     marcas de exclusão de 400 dias): apagada, não volta. Restaurar os padrões de fábrica deixa o app como novo, e aí
+     ela volta, como para quem instala (0.13.0) */
   const SEMENTE_T = Date.UTC(2026, 11, 8);
   function semearLista(base) {
-    if (!base || db.listas[base.id] || db.del['listas:' + base.id]) return false;
+    if (!base) return false;
+    if (db.semente[base.id]) return false;
+    db.semente[base.id] = agora(); // marca também quem já tinha a playlist (ou a apagou) antes da 0.13.0
+    if (db.listas[base.id] || db.del['listas:' + base.id]) { salvar(); return false; }
     db.listas[base.id] = { id: base.id, nome: base.nome, url: base.url || '', criada: SEMENTE_T, t: SEMENTE_T,
       musicas: base.musicas.map(([titulo, banda], i) => ({ id: base.id + '-' + (i + 1), titulo, banda, sit: 'quero', nota: '' })) };
     salvar(); return true;
@@ -171,7 +177,7 @@ const DADOS = (() => {
 
   /* ---------- cópia de segurança ---------- */
   const copia = () => JSON.parse(JSON.stringify(pacote()));
-  function restaurar(dados) { if (!dados || typeof dados !== 'object') return false; db = normalizar(dados); salvar(); return true; }
+  function restaurar(dados) { if (!dados || typeof dados !== 'object') return false; const sem = db.semente; db = normalizar(dados); db.semente = { ...sem, ...db.semente }; salvar(); return true; }
   const temDados = () => Object.keys(db.pratica).length > 0 || Object.keys(db.ideias).length > 0 || Object.keys(db.fav).length > 0 || Object.values(db.listas).some(l => l.t !== SEMENTE_T);
 
   return { PREFIXO, perfil, mudarPerfil, aparelho, mudarAparelho, registrarPratica, marcarLimpo, praticas, andamento, guardarAndamento,

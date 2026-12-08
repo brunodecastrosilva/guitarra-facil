@@ -10,7 +10,9 @@ const DESENHO = (() => {
 
   /* braço. o = { de, ate, notas: [{ c, k, rot, tipo, dedo }], setas: [[[c,k],[c,k]]], canhoto, interativo, afin, rotulo, larg } */
   function braco(o = {}) {
-    const de = o.de ?? 0, ate = o.ate ?? 12, larg = o.larg || 46, esp = o.esp || 24, topo = 14, base = 22, ml = 8;
+    /* braço de tocar (interativo): cada casa é um botão, então tem pelo menos 44 px de altura e 56 de largura, no
+       tamanho real (Anexos, Art. 16, IV; 0.13.0). O desenho nunca encolhe abaixo disso: a figura rola para o lado */
+    const de = o.de ?? 0, ate = o.ate ?? 12, larg = o.interativo ? Math.max(o.larg || 46, 56) : o.larg || 46, esp = o.interativo ? Math.max(o.esp || 24, 44) : o.esp || 24, topo = 14, base = 22, ml = 8;
     const vazio = de === 0;
     const casas = ate - de + 1, lat = o.lateral ? 26 : 0;
     const W = ml * 2 + casas * larg + lat, H = topo + esp * 5 + base;
@@ -18,7 +20,7 @@ const DESENHO = (() => {
     const fimCordas = W - ml - lat;
     const cx = k => ml + (k - de + .5) * larg;
     const cy = c => topo + (5 - c) * esp;
-    let s = `<svg class="gf-braco${o.interativo ? ' gf-toque' : ''}${casas <= 8 ? ' gf-curto' : ''}" viewBox="0 0 ${W} ${H}" role="${o.interativo ? 'group' : 'img'}" aria-label="${esc(o.rotulo || 'Braço da guitarra')}" preserveAspectRatio="xMidYMid meet">`;
+    let s = `<svg class="gf-braco${o.interativo ? ' gf-toque' : ''}${casas <= 8 ? ' gf-curto' : ''}" viewBox="0 0 ${W} ${H}"${o.interativo ? ` style="--gf-w:${W}px"` : ''} role="${o.interativo ? 'group' : 'img'}" aria-label="${esc(o.rotulo || 'Braço da guitarra')}" preserveAspectRatio="xMidYMid meet">`;
     s += `<rect class="gf-madeira" x="${o.canhoto ? ml + lat : ml}" y="${topo - 6}" width="${casas * larg}" height="${esp * 5 + 12}" rx="4"/>`;
     // marcas do braço; a marca que ficaria embaixo de uma nota não é desenhada (as duas viravam uma bolinha dupla)
     const cobre = (k, y) => (o.notas || []).some(n => n.k === k && Math.abs(cy(n.c) - y) < 16);

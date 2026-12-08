@@ -153,6 +153,10 @@ pelo app em `aplicar`.
 
 ## Mudanças do kit
 
+- **0.9.4 · 08/12/2026** (pendências 5 e 6 da auditoria do Guitarra Fácil 0.11.1; pedido do Bruno: "Faça todas as
+  correções e melhorias apontadas"): o resumo das linhas dos Ajustes (`.kf-aj-tx small`) quebra a linha em vez de
+  cortar com reticências em 320 e 390 px; a barra de guias (`.kf-abas`) que não cabe esmaece a borda por onde continua
+  (`kf-rola-esq`, `kf-rola-dir`, ligadas sozinhas) e, ao abrir, rola até a guia escolhida.
 - **0.9.3 · 08/12/2026** (Código 0.15.2; auditoria G-4 do Guitarra Fácil 0.11.1): os segmentos têm 44 px de altura
   (`--kf-seg-h`), a área de toque mínima do Anexo IX, Art. 16; antes, 40 px. O resumo do Guitarra Fácil em `FAMILIA`
   passa a ser "Suas playlists, todas as escalas e a técnica em dia."

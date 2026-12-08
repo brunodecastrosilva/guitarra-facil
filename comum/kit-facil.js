@@ -17,7 +17,7 @@
    - componentes comuns de tela (Kit 2.10): guias, faixa de aviso, cartão e as medidas de botão, cartão e segmento */
 (function (global) {
   'use strict';
-  const VERSAO = '0.9.3';
+  const VERSAO = '0.9.4';
 
   /* ================= família de apps (mesmo endereço no GitHub Pages) ================= */
   const FAMILIA = [
@@ -845,6 +845,28 @@
     const j = e.key === 'Home' ? 0 : e.key === 'End' ? abas.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + abas.length) % abas.length;
     e.preventDefault(); abas[j].focus(); abas[j].click();
   });
+  /* 0.9.4: a barra de guias que rola esmaece a borda por onde continua (classes kf-rola-esq e kf-rola-dir), e a guia
+     escolhida entra na área visível; vale para toda .kf-abas que entra na página, sem o app chamar nada */
+  function abasBordas(el) {
+    const max = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('kf-rola-esq', max > 1 && el.scrollLeft > 1);
+    el.classList.toggle('kf-rola-dir', max > 1 && el.scrollLeft < max - 1);
+  }
+  function abasLigar(raiz) {
+    $$('.kf-abas', raiz || document).forEach(el => {
+      if (!el._kfBordas) { el._kfBordas = true; el.addEventListener('scroll', () => abasBordas(el), { passive: true });
+        const sel = el.querySelector('[aria-selected="true"]');
+        if (sel && el.scrollWidth > el.clientWidth) { const d = sel.offsetLeft + sel.offsetWidth - el.clientWidth + 36; if (d > 0) el.scrollLeft = d; } }
+      abasBordas(el);
+    });
+  }
+  const vigiarAbas = () => {
+    abasLigar(document);
+    new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains('kf-abas') || (n.querySelector && n.querySelector('.kf-abas')))))) abasLigar(document); })
+      .observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', () => abasLigar(document), { passive: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vigiarAbas); else vigiarAbas();
   function vazioHTML({ titulo, texto = '', acao = '', icone = '' } = {}) {
     return `<div class="kf-vazio" role="status">${icone ? `<span class="kf-vazio-ic">${icone}</span>` : ''}<b>${esc(titulo)}</b>${texto ? `<p>${texto}</p>` : ''}${acao ? `<div class="kf-vazio-acao">${acao}</div>` : ''}</div>`;
   }

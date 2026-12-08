@@ -170,7 +170,7 @@ TELAS.livre = {
         <p class="gf-apoio">Ligue a bateria e toque as notas marcadas, na ordem que quiser. A vermelha é a tônica.</p></header>
       <div class="gf-cena gf-livre">
         <ol class="gf-pulsos" id="lv-pulsos" aria-hidden="true">${Array.from({ length: tempos }, (x, i) => `<li class="${i ? '' : 'gf-forte'}"></li>`).join('')}</ol>
-        <figure class="gf-figura gf-pista" id="lv-braco">${DESENHO.braco({ de, ate, notas: notasLivre(de, ate), canhoto: canhoto(), interativo: true, afin: afin(), notacao: notacao(), larg: 52, esp: 26, rotulo: `Braço com ${tom} ${es.nome.toLowerCase()}: toque numa casa para ouvir a nota` })}</figure>
+        <figure class="gf-figura gf-pista" id="lv-braco">${DESENHO.braco({ de, ate, notas: notasLivre(de, ate), canhoto: canhoto(), interativo: true, afin: afin(), notacao: notacao(), larg: 62, esp: 60, rotulo: `Braço com ${tom} ${es.nome.toLowerCase()}: toque numa casa para ouvir a nota` })}</figure>
       </div>
       ${escolhaHTML('lv-tom', 'Tom', TEORIA.NOMES.map((n, i) => [i, TEORIA.nome(i, notacao())]), LIVRE.raiz)}
       ${escolhaHTML('lv-escala', 'Escala', TEORIA.ESCALAS.map(e => [e.id, e.nome]), LIVRE.escala)}

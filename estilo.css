@@ -110,11 +110,12 @@ body.gf-interna .kf-nav{display:none}
 .gf-cena .gf-apoio{color:var(--gf-cena-muted)}
 .gf-cena .kf-btn.kf-sec{background:transparent;color:var(--gf-cena-ink);box-shadow:inset 0 0 0 1.5px var(--gf-cena-linha)}
 /* pista: o braço inclinado, a região tocada na frente */
-.gf-pista{perspective:900px;overflow:visible}
+.gf-pista{perspective:900px;overflow-x:auto;overflow-y:hidden} /* 0.13.0: o braço de tocar pode ser mais largo que a tela: rola, sem empurrar a página */
 .gf-pista .gf-braco{transform:rotateX(30deg) scale(1.03);transform-origin:50% 78%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
 @media (prefers-reduced-motion: reduce){.gf-pista .gf-braco{transition:none}}
 .gf-braco{display:block;width:100%;min-width:600px;height:auto;max-height:260px}
 .gf-braco.gf-curto{min-width:0;max-width:420px;margin:0 auto}
+.gf-braco.gf-toque{min-width:var(--gf-w);max-width:none;max-height:none} /* 0.13.0: casa de tocar nunca abaixo de 44 px */
 .gf-madeira{fill:var(--gf-madeira)}
 .gf-traste{stroke:var(--gf-traste);stroke-width:2}
 .gf-pestana{stroke:var(--gf-pestana);stroke-width:5}
@@ -314,9 +315,15 @@ span.gf-ficha{cursor:default}
 /* listas longas (a 384 tem 424 músicas): o navegador só desenha as linhas que estão perto da tela */
 #lista-musicas > li{content-visibility:auto;contain-intrinsic-size:auto 64px}
 
-/* Playlist (0.12.0): busca, banda, ordem e situação; no celular uma coluna, com banda e ordem lado a lado a partir de 360 px */
-.gf-pl-filtros{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;margin:4px 0 12px}
-@media (min-width:360px){.gf-pl-filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.gf-pl-busca,.gf-pl-sit{grid-column:1 / -1}}
-@media (min-width:900px){.gf-pl-filtros{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}.gf-pl-busca{grid-column:auto}}
+/* Playlist (0.12.0; 0.13.0): a busca fica à vista e o resto (banda, ordem e situação) abre no botão Filtros, para a
+   lista começar no alto da tela do celular; banda e ordem lado a lado a partir de 360 px */
+.gf-pl-filtros{display:flex;flex-direction:column;gap:12px;min-width:0;margin:4px 0 12px}
+.gf-pl-busca-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.gf-pl-mais-filtros{min-height:48px;gap:8px}
+.gf-pl-mais-filtros[aria-expanded="true"]{background:var(--kf-accent-soft);border-color:var(--kf-accent-texto)}
+.gf-pl-n{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--kf-accent);color:var(--kf-accent-ink);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.gf-pl-painel{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+@media (min-width:360px){.gf-pl-painel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.gf-pl-sit{grid-column:1 / -1}}
+@media (min-width:900px){.gf-pl-painel{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)}.gf-pl-sit{grid-column:auto}}
 .gf-pl-conta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 .gf-pl-conta .kf-ajuda{margin:0}
