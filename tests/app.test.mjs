@@ -427,6 +427,7 @@ test('Escalas: 57 em oito grupos, no braço; tom, intervalos, acordes, parentes,
 test('Playlists: nova playlist colando músicas, situação e anotação, links do YouTube Music e do Songsterr, apagar com confirmação', async () => {
   const a = await abrir();
   const p = a.page;
+  await p.evaluate(() => { DADOS.apagarLista('pl-384'); APP.redesenhar(); });
   await p.locator('.kf-vazio', { hasText: 'Nenhuma playlist ainda' }).waitFor();
   assert.equal(await p.locator('#tela [data-nova-lista]:visible').count(), 1);
   await p.click('#tela [data-nova-lista]');
@@ -695,6 +696,30 @@ test('quem já usava: o tempo tocado, as marcações e as ideias das versões an
   assert.equal(r.ideia.evs[1].t, 'h');
   await ir(p, 'progresso'); await p.locator('[data-aba-prog="historico"]').click();
   await ir(p, 'ideia/i1'); await p.locator('#id-tab svg.gf-tab').first().waitFor();
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
+
+test('a playlist 384 já vem no app: 424 músicas, sem contar como dado da pessoa, e apagada não volta', async () => {
+  const a = await abrir();
+  const p = a.page;
+  await p.locator('#lista-playlists').waitFor();
+  assert.match(await p.textContent('#lista-playlists'), /384/);
+  assert.match(await p.textContent('#lista-playlists'), /424 músicas/);
+  const l = await p.evaluate(() => DADOS.lista('pl-384'));
+  assert.equal(l.musicas.length, 424);
+  assert.deepEqual([l.musicas[0].titulo, l.musicas[0].banda, l.musicas[0].sit], ['18 and Life', 'Skid Row', 'quero']);
+  assert.ok(l.musicas.every(m => !/remaster|remix/i.test(m.titulo)), 'sem "Remaster" nem "Remix" no nome, para a busca achar');
+  assert.equal(new Set(l.musicas.map(m => m.id)).size, 424);
+  assert.equal(await p.evaluate(() => DADOS.temDados()), false, 'a playlist que vem no app não tira a apresentação de quem chega');
+  // uma mudança vinda da nuvem vence a playlist que vem no app
+  await p.evaluate(() => { const r = DADOS.pacote(); r.listas = { 'pl-384': { ...DADOS.lista('pl-384'), nome: '384 editada', t: Date.now() } }; DADOS.aplicar(JSON.parse(JSON.stringify(r))); });
+  assert.equal(await p.evaluate(() => DADOS.lista('pl-384').nome), '384 editada');
+  // apagada, não volta ao abrir de novo
+  await p.evaluate(() => DADOS.apagarLista('pl-384'));
+  await p.reload();
+  await p.locator('#tela .kf-titulo').waitFor();
+  assert.equal(await p.evaluate(() => DADOS.lista('pl-384')), null);
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });

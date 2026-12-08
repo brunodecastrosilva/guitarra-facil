@@ -3,6 +3,13 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.11.0 · 2026-12-08
+
+Pedido do Bruno: "Inclua a lista de todas as músicas no app".
+
+- **A playlist "384" já vem no app:** as 424 músicas da playlist do Bruno no YouTube Music, lidas em 08/12/2026, com o link da original. Só o nome e a banda, como em qualquer playlist (Regras do app, Art. 8º). Os sufixos "Remaster" e "Remix" e as participações saíram do nome, para a busca no YouTube Music e no Songsterr achar a música.
+- Entra uma vez, com data antiga: uma mudança feita em outro aparelho vence na junção com a nuvem, e, se for apagada, não volta. Ela não conta como dado da pessoa, então quem chega ainda vê a apresentação.
+
 ## 0.10.0 · 2026-12-08
 
 Pedido do Bruno: "Modernize a logo atual, mantenha cores e fontes agressivas. Os ícones são com a linha grossa e nada

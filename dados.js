@@ -126,6 +126,15 @@ const DADOS = (() => {
   const lista = id => db.listas[id] || null;
   function salvarLista(l) { l.t = agora(); db.listas[l.id] = l; delete db.del['listas:' + l.id]; salvar(); return l; }
   function apagarLista(id) { delete db.listas[id]; db.del['listas:' + id] = agora(); salvar(); }
+  /* playlist que já vem no app (desde a 0.11.0): entra uma vez, com data antiga, para que qualquer mudança feita em
+     outro aparelho vença na junção com a nuvem; se foi apagada (marca em del), não volta */
+  const SEMENTE_T = Date.UTC(2026, 11, 8);
+  function semearLista(base) {
+    if (!base || db.listas[base.id] || db.del['listas:' + base.id]) return false;
+    db.listas[base.id] = { id: base.id, nome: base.nome, url: base.url || '', criada: SEMENTE_T, t: SEMENTE_T,
+      musicas: base.musicas.map(([titulo, banda], i) => ({ id: base.id + '-' + (i + 1), titulo, banda, sit: 'quero', nota: '' })) };
+    salvar(); return true;
+  }
 
   /* ---------- sincronização: junção registro a registro, a mudança mais recente vence ---------- */
   const pacote = () => ({ v: 1, pratica: db.pratica, fav: db.fav, ideias: db.ideias, andamento: db.andamento, listas: db.listas, perfil: db.perfil, del: db.del });
@@ -151,9 +160,9 @@ const DADOS = (() => {
   /* ---------- cópia de segurança ---------- */
   const copia = () => JSON.parse(JSON.stringify(pacote()));
   function restaurar(dados) { if (!dados || typeof dados !== 'object') return false; db = normalizar(dados); salvar(); return true; }
-  const temDados = () => Object.keys(db.pratica).length > 0 || Object.keys(db.ideias).length > 0 || Object.keys(db.fav).length > 0 || Object.keys(db.listas).length > 0;
+  const temDados = () => Object.keys(db.pratica).length > 0 || Object.keys(db.ideias).length > 0 || Object.keys(db.fav).length > 0 || Object.values(db.listas).some(l => l.t !== SEMENTE_T);
 
   return { PREFIXO, perfil, mudarPerfil, aparelho, mudarAparelho, registrarPratica, marcarLimpo, praticas, andamento, guardarAndamento,
-    estadoEx, semana, sequencia, competencias, buscar, favorito, alternarFavorito, favoritos, ideias, ideia, salvarIdeia, apagarIdeia, listas, lista, salvarLista, apagarLista,
+    estadoEx, semana, sequencia, competencias, buscar, favorito, alternarFavorito, favoritos, ideias, ideia, salvarIdeia, apagarIdeia, listas, lista, salvarLista, apagarLista, semearLista,
     pacote, aplicar, igual, copia, restaurar, temDados, demo, lerLS, gravarLS, set aoMudar(f) { aoMudar = f; } };
 })();
