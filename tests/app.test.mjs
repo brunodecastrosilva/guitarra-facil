@@ -57,7 +57,7 @@ test('barra de baixo: Playlists, Escalas, o Aquecer no centro, Técnica e Mais (
   const p = a.page;
   const visiveis = await p.locator('.kf-nav .kf-nav-it').evaluateAll(bs => bs.filter(b => b.getClientRects().length).map(b => b.textContent.trim()));
   assert.deepEqual(visiveis, ['Playlists', 'Escalas', 'Aquecer', 'Técnica', 'Mais']);
-  assert.equal(await p.getAttribute('#kf-nav-tocar', 'aria-label'), 'Começar o aquecimento de hoje');
+  assert.equal(await p.getAttribute('#kf-nav-tocar', 'aria-label'), 'Aquecer agora: começar o aquecimento de hoje');
   assert.equal((await p.textContent('#tela .kf-titulo')).trim(), 'Playlists', 'o app abre em Playlists');
   await p.click('#kf-nav-mais');
   await p.locator('#tela .kf-titulo', { hasText: 'Mais' }).waitFor();

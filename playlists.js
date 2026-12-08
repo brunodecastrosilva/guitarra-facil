@@ -14,8 +14,11 @@ const PLAYLISTS = (() => {
   const linkValido = u => /^https:\/\/[^\s/$.?#][^\s]*$/i.test(String(u || '').trim());
 
   /* uma música por linha: "Música - Banda" (também com –, —, ·, | ou tabulação). Sem separador, a linha é o nome */
+  const LIMITE = 2000; // músicas por colagem
   function ler(texto) {
-    return String(texto || '').split(/\r?\n/).map(l => l.replace(/^\s*(\d+[.)]|[-*•])\s+/, '').trim()).filter(Boolean).slice(0, 2000).map(l => {
+    const linhas = String(texto || '').split(/\r?\n/).map(l => l.replace(/^\s*(\d+[.)]|[-*•])\s+/, '').trim()).filter(Boolean);
+    if (linhas.length > LIMITE) KitFacil.avisar(`Entraram as primeiras ${LIMITE.toLocaleString('pt-BR')} músicas. Cole o resto em seguida.`);
+    return linhas.slice(0, LIMITE).map(l => {
       const m = /^(.+?)\s*(?:\t|\s[-–—·|]\s)\s*(.+)$/.exec(l);
       return { id: novoId(), titulo: (m ? m[1] : l).trim().slice(0, 120), banda: (m ? m[2] : '').trim().slice(0, 80), sit: 'quero', nota: '' };
     });
@@ -30,8 +33,8 @@ const PLAYLISTS = (() => {
   function nova() {
     KitFacil.dialogo.abrir({ titulo: 'Nova playlist', nome: 'nova-playlist',
       corpo: `<div class="gf-pilha"><div class="gf-campo"><label class="kf-rotulo" for="pl-nome">Nome</label><input id="pl-nome" class="kf-entrada" maxlength="60" placeholder="Por exemplo: Para aprender"></div>
-        ${campoMusicas('pl-musicas', 'Músicas (opcional)')}
-        <div class="gf-campo"><label class="kf-rotulo" for="pl-link">Link da playlist (opcional)</label><input id="pl-link" class="kf-entrada" type="url" inputmode="url" placeholder="https://music.youtube.com/playlist?list=…"></div></div>`,
+        ${campoMusicas('pl-musicas', 'Músicas')}
+        <div class="gf-campo"><label class="kf-rotulo" for="pl-link">Link da playlist original</label><input id="pl-link" class="kf-entrada" type="url" inputmode="url" placeholder="https://music.youtube.com/playlist?list=…"></div></div>`,
       pe: '<button type="button" class="kf-btn kf-sec" data-kf-fechar>Cancelar</button><button type="button" class="kf-btn kf-pri" id="pl-criar">Criar playlist</button>',
       aoMontar: d => { $('#pl-criar', d).onclick = () => {
         const nome = $('#pl-nome', d).value.trim(), link = $('#pl-link', d).value.trim();
@@ -49,7 +52,9 @@ const PLAYLISTS = (() => {
         const novas = ler($('#pl-colar', d).value);
         if (!novas.length) { KitFacil.avisar('Cole pelo menos uma música.'); return; }
         l.musicas = [...(l.musicas || []), ...novas]; DADOS.salvarLista(l); KitFacil.dialogo.fechar(true);
-        APP.redesenhar(); KitFacil.avisar(`${plural(novas.length, 'música adicionada', 'músicas adicionadas')}.`);
+        FILTRO_PL.sit = ''; APP.redesenhar();
+        KitFacil.destacar($(`[data-musica="${novas[0].id}"]`)); // a tela rola até a primeira nova e ela pisca (Anexos, Art. 72)
+        KitFacil.avisar(`${plural(novas.length, 'música adicionada', 'músicas adicionadas')}.`);
       }; } });
   }
   function musica(l, mid) {

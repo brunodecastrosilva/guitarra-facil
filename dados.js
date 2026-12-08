@@ -30,11 +30,23 @@ const DADOS = (() => {
     return o;
   }
   const antigo = d => d && (Array.isArray(d.praticas) || Array.isArray(d.treinos) || Array.isArray(d.ideias));
+  /* playlist com os campos que as telas esperam: nome e textos como texto, músicas como lista de objetos */
+  const SITS = ['quero', 'aprendendo', 'toco'];
+  const texto = (v, n) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, n);
+  function limparLista(l, id) {
+    const ms = Array.isArray(l.musicas) ? l.musicas : [];
+    return { ...l, id: texto(l.id || id, 80), nome: texto(l.nome, 60) || 'Playlist', url: texto(l.url, 500),
+      musicas: ms.filter(m => m && typeof m === 'object').map((m, i) => ({ ...m, id: texto(m.id || `${id}-m${i}`, 80),
+        titulo: texto(m.titulo, 120) || 'Sem nome', banda: texto(m.banda, 80), sit: SITS.includes(m.sit) ? m.sit : 'quero', nota: texto(m.nota, 140) })) };
+  }
   function normalizar(d) {
     if (antigo(d)) return migrar(d);
     const o = vazio();
     if (!d || typeof d !== 'object') return o;
-    COLECOES.forEach(c => { if (d[c] && typeof d[c] === 'object') o[c] = d[c]; });
+    COLECOES.forEach(c => { if (d[c] && typeof d[c] === 'object' && !Array.isArray(d[c])) o[c] = d[c]; });
+    // registro que não é objeto (dado antigo, cópia editada à mão ou nuvem corrompida) sai, em vez de travar as telas
+    COLECOES.forEach(c => Object.keys(o[c]).forEach(id => { if (!o[c][id] || typeof o[c][id] !== 'object') delete o[c][id]; }));
+    Object.keys(o.listas).forEach(id => { o.listas[id] = limparLista(o.listas[id], id); });
     o.perfil = { ...PERFIL_PADRAO, ...(d.perfil || {}) };
     o.del = d.del && typeof d.del === 'object' ? d.del : {};
     return o;

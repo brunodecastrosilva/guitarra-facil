@@ -233,7 +233,7 @@ function comecarPreparo() {
 /* ================= Aquecimento de hoje ================= */
 /* a lista inteira, para ver e mudar: o preparo e os treinos, o tempo disponível e, em cada treino, trocar, subir ou tirar */
 TELAS.sessao = {
-  principal: false, titulo: () => 'Aquecimento de hoje',
+  principal: false, titulo: () => 'Aquecimento',
   html() {
     const s = AGORA.sessao(), fila = SESSAO.fila(s), feitos = s.feitos || [];
     const nT = fila.filter(AGORA.comSom).length, nP = fila.length - nT;

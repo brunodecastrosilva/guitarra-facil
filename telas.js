@@ -248,7 +248,7 @@ TELAS.progresso = {
         <div class="gf-campo"><label class="kf-rotulo" for="meta-tri">Meta para os próximos 3 meses</label><input id="meta-tri" class="kf-entrada" maxlength="120" value="${esc(p.metaTri)}" placeholder="Por exemplo: tocar Para Elisa inteira"></div>
         <button type="button" class="kf-btn kf-pri" id="salvar-metas">Salvar metas</button></div>`;
     }
-    return `${KitFacil.ui.abas({ itens: [['semana', 'Semana'], ['competencias', 'Competências'], ['historico', 'Histórico'], ['metas', 'Metas']], atual: ABA_PROG, rotulo: 'Partes do Progresso', dado: 'aba-prog' })}
+    return `${KitFacil.ui.abas({ itens: [['semana', 'Semana'], ['competencias', 'Técnicas'], ['historico', 'Histórico'], ['metas', 'Metas']], atual: ABA_PROG, rotulo: 'Partes do Progresso', dado: 'aba-prog' })}
       ${ABA_PROG === 'metas' ? '' : aviso}${corpo}`;
   },
   ligar(r) {

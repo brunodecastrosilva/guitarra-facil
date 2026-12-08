@@ -283,7 +283,7 @@ span.gf-ficha{cursor:default}
 .gf-grupo-cab{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border:0;border-radius:14px;background:var(--kf-surface);box-shadow:inset 0 0 0 1px var(--kf-line);color:var(--kf-ink);font-weight:700;text-align:left;cursor:pointer}
 .gf-grupo-cab span{flex:1}
 .gf-grupo-cab small{color:var(--kf-muted);font-weight:400}
-.gf-grupo-cab .kf-i{color:var(--kf-muted);transition:transform .2s}
+.gf-grupo-cab .kf-i{color:var(--kf-muted)}
 .gf-grupo-cab[aria-expanded="true"] .kf-i{transform:rotate(90deg)}
 .gf-linha.gf-atual{box-shadow:inset 4px 0 0 var(--kf-comecar)}
 .gf-linha.gf-atual b{color:var(--gf-estrela)}
@@ -309,3 +309,7 @@ span.gf-ficha{cursor:default}
 /* 0.10.0: traço fino em todos os ícones do app, inclusive os do Kit (Regras, Art. 4º; pedido do Bruno, 08/12/2026) */
 .kf-i{stroke-width:1.5}
 .kf-i .gf-ch{fill:currentColor;stroke:none}
+/* 0.11.1: em telas estreitas, as quatro guias do Progresso cabem sem esconder Metas (a barra das guias do Kit rola sem mostrar que rola) */
+@media (max-width:359px){.kf-abas{gap:14px}}
+/* listas longas (a 384 tem 424 músicas): o navegador só desenha as linhas que estão perto da tela */
+#lista-musicas > li{content-visibility:auto;contain-intrinsic-size:auto 64px}

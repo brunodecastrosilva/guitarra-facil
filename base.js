@@ -1,6 +1,6 @@
 /* Guitarra Fácil · base: versão, atalhos de página, texto e ícones. Carregado antes de todos os outros arquivos do app. */
 'use strict';
-const VERSAO = '0.11.0';
+const VERSAO = '0.11.1';
 const $ = (q, r = document) => r.querySelector(q);
 const $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,4 +48,4 @@ const ICONE = {
   repetir: svgI('<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>'),
 };
 /* marca: pedal de efeito vermelho de cantos em quina, três botões, LED e pisante (o mesmo desenho do ícone do app) */
-const MARCA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gfP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8352A"/><stop offset="1" stop-color="#B01D14"/></linearGradient></defs><path d="M7.2 2h9.6L19.5 4.7v14.6L16.8 22H7.2L4.5 19.3V4.7z" fill="url(#gfP)"/><path d="M4.5 13.6 19.5 11v8.3L16.8 22H7.2L4.5 19.3z" fill="#8E150E"/><circle cx="7.9" cy="6.4" r="1.7" fill="#141418"/><path d="M7.9 6.4 6.9 5.2" stroke="#F2F2F5" stroke-width=".8" stroke-linecap="round"/><circle cx="12" cy="6.4" r="1.7" fill="#141418"/><path d="M12 6.4V4.8" stroke="#F2F2F5" stroke-width=".8" stroke-linecap="round"/><circle cx="16.1" cy="6.4" r="1.7" fill="#141418"/><path d="M16.1 6.4 17.3 5.3" stroke="#F2F2F5" stroke-width=".8" stroke-linecap="round"/><circle cx="16.3" cy="10.1" r=".85" fill="#FF9A3C"/><circle cx="12" cy="17.2" r="2.4" fill="#D9D9DE"/><circle cx="12" cy="17.2" r="1.3" fill="#A6A6B0"/></svg>';
+const MARCA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 2h9.6L19.5 4.7v14.6L16.8 22H7.2L4.5 19.3V4.7z" fill="#D42A1F"/><path d="M7.2 2h9.6L19.5 4.7V8H4.5V4.7z" fill="#E8352A"/><path d="M4.5 13.6 19.5 11v8.3L16.8 22H7.2L4.5 19.3z" fill="#8E150E"/><circle cx="7.9" cy="6.4" r="1.7" fill="#141418"/><path d="M7.9 6.4 6.9 5.2" stroke="#F2F2F5" stroke-width=".8" stroke-linecap="round"/><circle cx="12" cy="6.4" r="1.7" fill="#141418"/><path d="M12 6.4V4.8" stroke="#F2F2F5" stroke-width=".8" stroke-linecap="round"/><circle cx="16.1" cy="6.4" r="1.7" fill="#141418"/><path d="M16.1 6.4 17.3 5.3" stroke="#F2F2F5" stroke-width=".8" stroke-linecap="round"/><circle cx="16.3" cy="10.1" r=".85" fill="#FF9A3C"/><circle cx="12" cy="17.2" r="2.4" fill="#D9D9DE"/><circle cx="12" cy="17.2" r="1.3" fill="#A6A6B0"/></svg>';

@@ -74,9 +74,9 @@ const ESCALAS_TELA = (() => {
       const aberto = E.aberto ?? (es.sua ? 'sua' : es.grupo);
       corpo = TEORIA.GRUPOS_ESCALA.map(([g, nome]) => {
         const lista = TEORIA.ESCALAS.filter(o => o.grupo === g), ab = aberto === g;
-        return `<div class="gf-grupo"><button type="button" class="gf-grupo-cab" data-grupo="${g}" aria-expanded="${ab}" aria-controls="gr-${g}"><span>${esc(nome)}</span><small>${lista.length}</small>${ICONE.seta}</button>
-          ${ab ? `<ul class="gf-lista" id="gr-${g}">${lista.map(linha).join('')}</ul>` : ''}</div>`;
-      }).join('') + `<div class="gf-grupo"><button type="button" class="gf-grupo-cab" data-grupo="sua" aria-expanded="${aberto === 'sua'}" aria-controls="gr-sua"><span>Montar a sua</span><small>+</small>${ICONE.seta}</button>
+        return `<div class="gf-grupo"><button type="button" class="gf-grupo-cab" data-grupo="${g}" aria-expanded="${ab}"${ab ? ` aria-controls="gr-${g}"` : ''}><span>${esc(nome)}</span><small>${lista.length}</small>${ICONE.seta}</button>
+          ${ab ? `<ul class="gf-lista" id="gr-${g}" data-kf-exp="gr-${g}">${lista.map(linha).join('')}</ul>` : ''}</div>`;
+      }).join('') + `<div class="gf-grupo"><button type="button" class="gf-grupo-cab" data-grupo="sua" aria-expanded="${aberto === 'sua'}"${aberto === 'sua' ? ' aria-controls="gr-sua"' : ''}><span>Montar a sua</span><small>+</small>${ICONE.seta}</button>
         ${aberto === 'sua' ? montarHTML() : ''}</div>`;
     }
     return `<section class="gf-pilha" aria-labelledby="h-esc-cat"><h2 class="gf-h" id="h-esc-cat">Todas as escalas</h2>
@@ -85,7 +85,7 @@ const ESCALAS_TELA = (() => {
   }
   function montarHTML() {
     const s = new Set([0, ...E.sua]);
-    return `<div class="gf-pilha" id="gr-sua"><p class="gf-apoio">Marque os intervalos a partir da tônica. Se a escala existir, o app diz o nome.</p>
+    return `<div class="gf-pilha" id="gr-sua" data-kf-exp="gr-sua"><p class="gf-apoio">Marque os intervalos a partir da tônica. Se a escala existir, o app diz o nome.</p>
       <ul class="gf-fichas" aria-label="Intervalos da escala">${TEORIA.INTERVALOS.map(iv => `<li><button type="button" class="gf-ficha" data-iv="${iv.s}" aria-pressed="${s.has(iv.s)}" ${iv.s === 0 ? 'disabled' : ''} aria-label="${esc(iv.nome)}">${esc(iv.sigla)}</button></li>`).join('')}</ul>
       <button type="button" class="kf-btn kf-sec" id="esc-ver-sua">${E.id === 'sua' ? 'A sua escala está no braço' : 'Ver a sua escala no braço'}</button></div>`;
   }

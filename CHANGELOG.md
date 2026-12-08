@@ -3,6 +3,20 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.11.1 · 2026-12-08
+
+Auditoria do banco de prompts (G-1 a G-11), pedida pelo Bruno. Correções:
+
+- **Animação (Anexos, Art. 72):** os grupos do catálogo de escalas abriam e fechavam num corte, porque a tela era redesenhada inteira. Agora o trecho que abre ou recolhe numa mesma tela usa o movimento do Kit (600 ms). A transição da seta, que nunca rodava, saiu.
+- **Músicas coladas:** com um filtro ligado, as músicas coladas (que entram como "Quero tocar") ficavam escondidas. Agora o filtro volta a Todas, a tela rola até a primeira nova e ela pisca. Colando mais de 2.000 de uma vez, o app avisa quantas entraram.
+- **320 px:** a guia Metas do Progresso ficava fora da tela, sem sinal de que a barra rola; a guia Competências passou a se chamar Técnicas e as guias ficaram mais juntas em tela estreita. O título "Aquecimento de hoje" na barra de cima era cortado: agora é "Aquecimento".
+- **Textos:** saíram os "(opcional)" da nova playlist (Código, preâmbulo); "competências" virou "técnicas" no Mais.
+- **Leitor de tela:** o botão Aquecer agora tem nome que contém o texto visível ("Aquecer agora: começar o aquecimento de hoje"); a logo tinha um id repetido em toda tela; os grupos de escala só apontam aria-controls para a lista quando ela existe.
+- **Desempenho:** a playlist de 424 músicas abre em cerca de metade do tempo (só as linhas perto da tela são desenhadas).
+- **Dados estragados:** playlist ou música que não fosse objeto (cópia editada à mão, nuvem corrompida) travava as telas; agora é corrigida ao carregar.
+- **Voltar com janela aberta:** a janela ficava aberta sobre a tela anterior; agora fecha junto.
+- **Sem internet:** o favicon entrou na lista do que fica guardado.
+
 ## 0.11.0 · 2026-12-08
 
 Pedido do Bruno: "Inclua a lista de todas as músicas no app".
