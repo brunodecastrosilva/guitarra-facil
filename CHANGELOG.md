@@ -3,6 +3,15 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.10.0 · 2026-12-08
+
+Pedido do Bruno: "Modernize a logo atual, mantenha cores e fontes agressivas. Os ícones são com a linha grossa e nada
+intuitivos."
+
+- **Logo modernizada:** o mesmo pedal vermelho sobre grafite, agora com cantos em quina, três botões com ponteiro, o LED aceso na cor da válvula e o pisante numa base mais escura, cortada em diagonal. Ícone do app, favicon e marca da barra de cima trocados. As cores e o Big Shoulders Display ficam.
+- **Ícones de traço fino (1,5 px)** em todo o app, inclusive os do Kit, como exceção do Guitarra ao traço de 2 px (Regras do app, Art. 4º).
+- **Desenhos novos onde não se reconhecia a ideia:** Playlists (lista com nota), Escalas (braço com notas cheias), Técnica (palheta), Aquecer (chama, no lugar do triângulo de tocar), Explorar (diagrama de acorde), Todos os treinos (lista com marcas de feito) e Afinador (mostrador com marcas).
+
 ## 0.9.0 · 2026-12-08
 
 Mudança de foco, pedida pelo Bruno: "Eu quero o Guitarra Fácil para salvar minhas playlists, conhecer e explorar TODAS

@@ -37,10 +37,8 @@
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--kf-bg);color:var(--kf-ink);font-family:var(--kf-font);font-size:var(--kf-t-corpo);line-height:1.5}
 button,input,select,textarea{font:inherit;color:inherit}
-.kf-marca-ic{background:var(--kf-accent);border-radius:9px;display:grid;place-items:center}
-:root[data-theme="dark"] .kf-marca-ic{background:#2B2B30}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .kf-marca-ic{background:#2B2B30}}
-.kf-marca-ic svg{width:24px;height:24px}
+.kf-marca-ic{background:radial-gradient(circle at 50% 30%,#3A3A41,#141418 75%);border-radius:9px;display:grid;place-items:center}
+.kf-marca-ic svg{width:28px;height:28px}
 .kf-marca-nome{font-family:var(--kf-font-display);font-weight:800;letter-spacing:.01em}
 .kf-titulo,h2.gf-h,.gf-numero{font-family:var(--kf-font-display)}
 
@@ -307,3 +305,7 @@ span.gf-ficha{cursor:default}
 .gf-barra small{font-size:11px;color:var(--gf-cena-muted);white-space:nowrap}
 /* Playlists */
 .gf-colar{min-height:150px;resize:vertical;font-family:var(--kf-font)}
+
+/* 0.10.0: traço fino em todos os ícones do app, inclusive os do Kit (Regras, Art. 4º; pedido do Bruno, 08/12/2026) */
+.kf-i{stroke-width:1.5}
+.kf-i .gf-ch{fill:currentColor;stroke:none}
