@@ -6,7 +6,7 @@ Display. Ideia visual (0.7.0): o palco, um fundo escuro igual nos dois temas ond
 painel das ferramentas, com a nota que soa acesa em vermelho. Cor de começar: a da válvula acesa, `#FF9A3C` com texto
 `#1E1206`. O Aquecer, no centro da barra de baixo, começa o aquecimento de hoje com um toque.
 
-**Fase de testes** · versão 0.13.0 · Kit Fácil 0.9.4 · <https://brunodecastrosilva.github.io/guitarra-facil/>
+**Fase de testes** · versão 0.13.1 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
 
 O app faz parte do Projeto Fácil. O [Código do Projeto Fácil](comum/CODIGO.md) e os [Anexos](comum/ANEXOS.md) têm
 precedência sobre este README.
