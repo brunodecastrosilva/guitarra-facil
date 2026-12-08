@@ -26,27 +26,25 @@ const GUIA = (() => {
   }
   const PASSOS = [
     /* ---- Simplificado ---- */
-    { niveis: [1], t: 'Abra e toque', d: 'O Início mostra o treino de agora, desenhado no braço. Toque em Tocar: o braço e a tablatura acompanham o som.', sel: '#agora-tocar', ir: () => APP.ir('inicio') },
-    { niveis: [1], t: 'O Tocar de qualquer tela', d: 'O botão do centro da barra começa o treino de agora. No computador, ele fica no alto do menu ao lado.', sel: () => naNav('tocar'), ir: () => APP.ir('inicio') },
-    { niveis: [1], t: 'Tocar livre', d: 'Bateria e escala no braço, para improvisar. Toque numa casa para ouvir a nota.', sel: '#caminhos [data-ir="livre"]', ir: () => APP.ir('inicio') },
-    { niveis: [1], t: 'Todos os treinos', d: 'Exercícios, músicas e suas ideias. Busque um exercício pelo número ou por uma palavra.', sel: '#busca', ir: () => { FILTRO.aba = 'exercicios'; APP.ir('treinos'); } },
-    { niveis: [1], t: 'Explore o braço', d: 'Notas, escalas, acordes e intervalos. Toque numa casa para ouvir a nota.', sel: '#ex-braco', ir: () => APP.ir('explorar') },
-    { niveis: [1], t: 'Afinador, metrônomo e ajustes', d: 'Ficam em Mais. Em Ajustes → Prática: nível, mão, afinação, metrônomo nos treinos e volumes.', sel: () => naNav('mais'), ir: () => APP.ir('inicio') },
+    { niveis: [1], t: 'Suas playlists', d: 'Crie uma playlist e cole as músicas, uma por linha. Cada música abre no YouTube Music e a tablatura no Songsterr.', sel: '[data-nova-lista]', ir: () => APP.ir('playlists') },
+    { niveis: [1], t: 'Todas as escalas', d: 'Escolha o tom e a escala: ela aparece no braço inteiro. Toque numa casa para ouvir a nota.', sel: '#esc-braco', ir: () => APP.ir('escalas') },
+    { niveis: [1], t: 'Ouça ou improvise', d: 'Ouvir toca a escala subindo e descendo. Improvisar leva a escala para o Tocar livre, com a bateria.', sel: '#esc-ouvir', ir: () => APP.ir('escalas') },
+    { niveis: [1], t: 'Aqueça com um toque', d: 'O botão Aquecer, no centro da barra, começa o aquecimento de hoje de qualquer tela. No computador, ele fica no alto do menu ao lado.', sel: () => naNav('tocar'), ir: () => APP.ir('tecnica') },
+    { niveis: [1], t: 'O recorde de cada técnica', d: 'No fim de cada treino, marque "Saiu limpo": o andamento vira o seu recorde e entra no gráfico da técnica.', sel: '#lista-tecnicas', ir: () => APP.ir('tecnica') },
+    { niveis: [1], t: 'Ferramentas e ajustes', d: 'Explorar, Tocar livre, os outros treinos, o Afinador, o Metrônomo e o Progresso ficam em Mais. Em Ajustes → Prática: nível, mão, afinação e volumes.', sel: () => naNav('mais'), ir: () => APP.ir('tecnica') },
 
     /* ---- Completo: ações ao vivo ---- */
-    { niveis: [2], t: 'Toque o treino de agora', d: 'Toque em Tocar. O metrônomo conta um compasso e o braço e a tablatura acompanham o som. Na demonstração, nada é registrado.', sel: '#agora-tocar',
-      acao: async m => { await m.tocar('#agora-tocar'); await m.esperar(3500); await m.apontar('[data-acao="mais-rapido"]'); await m.esperar(1500); if (visivel('[data-acao="parar"]')) await m.tocar('[data-acao="parar"]'); } },
-    { niveis: [2], t: 'Veja as partes', d: 'Toque em Partes: cada trecho aparece desenhado no braço. Ouça só uma parte.', sel: '[data-acao="partes"]',
-      acao: async m => { await m.tocar('[data-acao="partes"]'); await m.esperar(600); await m.tocar('[data-ouvir-parte="0"]'); await m.esperar(2500); await m.tocar('[data-ouvir-parte="0"]'); } },
-    { niveis: [2], t: 'Toque livre', d: 'No Início, toque em Tocar livre e em Tocar: a bateria entra. Toque nas notas marcadas.', sel: () => naNav('inicio') || visivel('#voltar'),
-      acao: async m => { await irVia(m, 'inicio'); await m.esperar(500); await m.tocar('#caminhos [data-ir="livre"]'); await m.esperar(600); await m.tocar('[data-acao="tocar"]'); await m.esperar(1500); await tocarCasa(m, '#lv-braco', 0, 5); await tocarCasa(m, '#lv-braco', 0, 8); await m.esperar(800); if (visivel('[data-acao="parar"]')) await m.tocar('[data-acao="parar"]'); } },
-    { niveis: [2], t: 'Busque um treino', d: 'Em Treinos, digite um número ou uma palavra.', sel: () => naNav('treinos') || visivel('#voltar'),
-      acao: async m => { await irVia(m, 'treinos'); await m.esperar(500); if (!visivel('#busca')) { await m.tocar('[data-aba-treinos="exercicios"]'); await m.esperar(400); } await m.digitar('#busca', 'escala'); await m.esperar(600); await m.apontar('#lista-treinos .gf-linha'); } },
-    { niveis: [2], t: 'Escreva uma ideia', d: 'Na guia Ideias, toque em Nova ideia e nas casas do braço. Depois, em Ouvir.', sel: '[data-aba-treinos="ideias"]',
-      acao: async m => { await m.tocar('[data-aba-treinos="ideias"]'); await m.esperar(500); await m.tocar(visivel('[data-nova-ideia]')); await m.esperar(600); for (const [c, k] of [[1, 0], [1, 3], [1, 5], [2, 2]]) await tocarCasa(m, '#id-braco', c, k); await m.tocar('[data-acao="ouvir"]'); await m.esperar(2500); } },
-    { niveis: [2], t: 'Explore um acorde no braço', d: 'Em Explorar, escolha Acordes e toque numa casa para ouvir.', sel: () => naNav('explorar') || visivel('#voltar'),
-      acao: async m => { await irVia(m, 'explorar'); await m.tocar('[data-aba-ex="acordes"]'); await tocarCasa(m, '#ex-braco', 1, 0); await tocarCasa(m, '#ex-braco', 2, 2); await m.apontar('#ex-tom'); } },
-    { niveis: [2], t: 'Afine a guitarra', d: 'Em Mais → Afinador, ligue o microfone ou ouça a nota de cada corda.', sel: () => naNav('mais'),
+    { niveis: [2], t: 'Ouça uma escala', d: 'Em Escalas, troque o tom e toque em Ouvir.', sel: () => naNav('escalas') || visivel('#voltar'),
+      acao: async m => { await irVia(m, 'escalas'); await m.esperar(500); await m.apontar('#esc-tom'); await m.tocar('#esc-ouvir'); await m.esperar(2500); TOCADOR.parar(); await tocarCasa(m, '#esc-braco', 0, 5); } },
+    { niveis: [2], t: 'Busque uma escala', d: 'Digite parte do nome, como frígio ou húngara.', sel: '#esc-busca',
+      acao: async m => { await m.digitar('#esc-busca', 'frigio'); await m.esperar(800); await m.apontar('[data-esc="frigio-dominante"]'); } },
+    { niveis: [2], t: 'Aqueça', d: 'Toque em Aquecer agora. O metrônomo conta um compasso e o braço e a tablatura acompanham o som. Na demonstração, nada é registrado.', sel: () => naNav('tecnica') || visivel('#voltar'),
+      acao: async m => { await irVia(m, 'tecnica'); await m.esperar(500); await m.tocar('#aquecer'); await m.esperar(3500); await m.apontar('[data-acao="mais-rapido"]'); await m.esperar(1200); if (visivel('[data-acao="parar"]')) await m.tocar('[data-acao="parar"]'); } },
+    { niveis: [2], t: 'Veja uma técnica', d: 'Em Técnica, toque numa técnica para ver o recorde, a evolução e os exercícios.', sel: () => naNav('tecnica') || visivel('#voltar'),
+      acao: async m => { await irVia(m, 'tecnica'); await m.esperar(500); await m.tocar('#lista-tecnicas [data-ir="tec/palhetada"]'); await m.esperar(800); } },
+    { niveis: [2], t: 'Crie uma playlist', d: 'Em Playlists, toque em Nova playlist, dê um nome e cole as músicas.', sel: () => naNav('playlists') || visivel('#voltar'),
+      acao: async m => { await irVia(m, 'playlists'); await m.esperar(500); await m.tocar(visivel('[data-nova-lista]')); await m.esperar(600); await m.digitar('#pl-nome', 'Para aprender'); await m.digitar('#pl-musicas', 'Aces High - Iron Maiden'); await m.esperar(600); await m.tocar('#pl-criar'); await m.esperar(800); } },
+    { niveis: [2], t: 'Afine a guitarra', d: 'Em Mais → Afinador, ligue o microfone ou ouça a nota de cada corda.', sel: () => naNav('mais') || visivel('#voltar'),
       acao: async m => { await irVia(m, 'afinador'); await m.apontar('#af-mic'); await m.tocar('[data-corda-af="5"]'); } },
     { niveis: [2], t: 'Reveja este guia em Ajustes', d: 'Em Ajustes → Preferências gerais, o guia e a apresentação ao abrir o app.', sel: () => naNav('ajustes') || naNav('mais'),
       acao: async m => { await irVia(m, 'ajustes'); await m.esperar(500); await m.tocar('[data-kf-aj-ir="preferencias"]'); await m.esperar(500); await m.apontar('.kf-guia-lista'); } },
@@ -55,12 +53,14 @@ const GUIA = (() => {
     niveis: [{ nome: 'Simplificado' }, { nome: 'Completo' }],
     explicacao: 'O Simplificado mostra onde fica cada coisa. No Completo, o app faz cada ação na tela, numa demonstração que não salva nada.',
     passos: PASSOS,
-    preparar: () => { TOCADOR.parar(); DADOS.demo.ligar(); APP.ir('inicio'); },
+    preparar: () => { TOCADOR.parar(); DADOS.demo.ligar(); APP.ir('playlists'); },
     fim: () => {
       TOCADOR.parar(); DADOS.demo.desligar();
       // a ideia da demonstração não existe fora dela
       const { nome, args } = APP.rota();
-      if (nome === 'ideia' && !DADOS.ideia(args[0])) { FILTRO.aba = 'ideias'; APP.ir('treinos'); } else APP.redesenhar();
+      if (nome === 'ideia' && !DADOS.ideia(args[0])) { FILTRO.aba = 'ideias'; APP.ir('treinos'); }
+      else if (nome === 'playlist' && !DADOS.lista(args[0])) APP.ir('playlists');
+      else APP.redesenhar();
     },
     ocupado: () => false,
   };

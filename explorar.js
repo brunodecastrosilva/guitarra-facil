@@ -1,10 +1,10 @@
-/* Guitarra Fácil · Explorar: o braço como laboratório, em quatro guias que cabem em qualquer celular: Notas (com os
-   intervalos), Escalas (com o campo harmônico), Acordes (com as formas para tocar, que antes tinham tela própria) e
+/* Guitarra Fácil · Explorar (em Mais desde a 0.9.0): o braço como laboratório, em três guias que cabem em qualquer
+   celular: Notas (com os intervalos), Acordes (com as formas para tocar, que antes tinham tela própria) e
    Montar (marque as casas e o app diz o acorde). Em qualquer afinação, sempre com som: tocar numa casa toca a nota. */
 'use strict';
 
 const EXPLORAR = (() => {
-  const E = { aba: 'escalas', modo: 'nomes', raiz: 9, escala: 'penta-menor', tipo: 'menor', nota: '', regiao: 0, rotulo: 'nomes', livre: {}, tonica: null };
+  const E = { aba: 'acordes', modo: 'nomes', raiz: 9, escala: 'penta-menor', tipo: 'menor', nota: '', regiao: 0, rotulo: 'nomes', livre: {}, tonica: null };
   const REGIOES = [[0, 12, 'Casas 0 a 12'], [12, 22, 'Casas 12 a 22']];
   const tons = () => TEORIA.NOMES.map((n, i) => [i, TEORIA.nome(i, notacao())]);
 
@@ -77,10 +77,10 @@ const EXPLORAR = (() => {
 
   const tela = {
     titulo: 'Explorar', principal: true,
-    sub: 'O braço da guitarra: notas, escalas, acordes e intervalos, com som.',
+    sub: 'O braço da guitarra: acordes, notas e intervalos, com som. As escalas têm tela própria.',
     html() {
       const [de, ate, nomeR] = REGIOES[E.regiao];
-      return `${KitFacil.ui.abas({ itens: [['notas', 'Notas'], ['escalas', 'Escalas'], ['acordes', 'Acordes'], ['livre', 'Montar']], atual: E.aba, rotulo: 'Partes do Explorar', dado: 'aba-ex' })}
+      return `${KitFacil.ui.abas({ itens: [['acordes', 'Acordes'], ['notas', 'Notas'], ['livre', 'Montar']], atual: E.aba, rotulo: 'Partes do Explorar', dado: 'aba-ex' })}
         <figure class="gf-figura" id="ex-braco">${DESENHO.braco({ de, ate, notas: notasDoBraco(), canhoto: canhoto(), interativo: true, afin: afin(), notacao: notacao(), larg: 52, esp: 28, rotulo: `Braço da guitarra, ${nomeR.toLowerCase()}` })}
           <figcaption>${esc(TEORIA.afinacao(afin()).nome)}. Toque numa casa para ouvir a nota.</figcaption></figure>
         ${segmento('regiao', 'Parte do braço', REGIOES.map((r, i) => [i, r[2]]), E.regiao)}

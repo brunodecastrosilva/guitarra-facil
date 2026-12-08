@@ -28,7 +28,7 @@ TELAS.treino = {
     if (!ex) { TREINO.auto = false; return KitFacil.ui.vazio({ titulo: 'Treino não encontrado', texto: 'Ele pode ter sido apagado em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="treinos">Ver os treinos</button>' }); }
     const pos = TREINO.sessao ? AGORA.posicao(id) : null, fav = DADOS.favorito(ex.id);
     const cab = `<header class="gf-treino-cab"><div class="gf-pilha"><h2 class="gf-h">${semQuebra(ex.num ? ex.objetivo : ex.nome || ex.objetivo)}</h2>
-        <p class="gf-apoio">${pos ? `Sessão de hoje · ${pos.n} de ${pos.total} · ` : ''}${esc(subEx(ex))}</p></div>
+        <p class="gf-apoio">${pos ? `Aquecimento · ${pos.n} de ${pos.total} · ` : ''}${esc(subEx(ex))}</p></div>
       <button type="button" class="gf-estrela" id="favorito" aria-pressed="${fav}" aria-label="Favorito" title="${fav ? 'Tirar dos favoritos' : 'Guardar nos favoritos'}">${fav ? ICONE.estrela.replace('<path', '<path fill="currentColor"') : ICONE.estrela}</button></header>`;
     if (ex.tipo === 'preparo') return cab + this.htmlFim(ex) + `${KitFacil.ui.faixa({ tipo: 'dica', html: esc(ex.dica) })}
       <p class="gf-tempo" id="tempo" aria-live="off">${Math.floor(ex.seg / 60)}:${String(ex.seg % 60).padStart(2, '0')}</p>
@@ -47,7 +47,7 @@ TELAS.treino = {
     return cab + this.htmlFim(ex) + `<div class="gf-cena gf-palco"><div id="palco-tab"></div>
         <figure class="gf-figura gf-pista" id="palco-braco">${DESENHO.braco({ ...j, notas: [...unicas.values()], canhoto: canhoto(), dedos: true, rotulo: 'Braço com as notas do treino e os dedos; a nota que soa acende e as próximas aparecem antes', larg: 44 })}</figure>
         <p class="gf-contagem" id="contagem" aria-live="assertive"></p></div>
-      <p class="gf-apoio" id="onde" aria-live="polite">${TREINO.ativo ? '' : acabou ? 'Sessão de hoje concluída. Bom trabalho.' : TXT_PARADO}</p>`;
+      <p class="gf-apoio" id="onde" aria-live="polite">${TREINO.ativo ? '' : acabou ? 'Aquecimento concluído. Bom trabalho.' : TXT_PARADO}</p>`;
   },
   /* fim do treino, na própria tela: o que ficou registrado e a pergunta opcional "Saiu limpo?" */
   htmlFim(ex) {
@@ -90,7 +90,7 @@ TELAS.treino = {
     if (TREINO.fim && TREINO.sessao && !TREINO.ativo) {
       const repetir = `<button type="button" class="kf-btn kf-sec" data-acao="repetir">${ICONE.repetir}Repetir</button>`;
       return AGORA.proximo(ex.id) ? `${repetir}<button type="button" class="kf-btn kf-comecar" data-acao="proximo">${ICONE.play}Próximo</button>`
-        : `${repetir}<button type="button" class="kf-btn kf-pri" data-acao="inicio">Voltar ao Início</button>`;
+        : `${repetir}<button type="button" class="kf-btn kf-pri" data-acao="inicio">Ir para Técnica</button>`;
     }
     if (ex.tipo === 'preparo') return TREINO.ativo ? parar : comecar;
     if (TREINO.modo === 'partes') return `<button type="button" class="kf-btn kf-sec" data-acao="palco">${ICONE.explorar}Palco</button>${comecar}`;
@@ -115,7 +115,7 @@ TELAS.treino = {
       return;
     }
     if (nome === 'proximo') { const p = AGORA.proximo(ex.id); if (p) AGORA.tocar(p.id); return; }
-    if (nome === 'inicio') APP.ir('inicio');
+    if (nome === 'inicio') APP.ir('tecnica');
   },
   sair() { pararTreino(true); TREINO.ouvindo = -1; },
 };
@@ -230,17 +230,17 @@ function comecarPreparo() {
   APP.redesenharAcoes();
 }
 
-/* ================= Sessão de hoje ================= */
-/* a lista inteira, para ver e mudar: as cinco etapas, o tempo disponível e, em cada treino, trocar, subir ou tirar */
+/* ================= Aquecimento de hoje ================= */
+/* a lista inteira, para ver e mudar: o preparo e os treinos, o tempo disponível e, em cada treino, trocar, subir ou tirar */
 TELAS.sessao = {
-  principal: false, titulo: () => 'Sessão de hoje',
+  principal: false, titulo: () => 'Aquecimento de hoje',
   html() {
     const s = AGORA.sessao(), fila = SESSAO.fila(s), feitos = s.feitos || [];
     const nT = fila.filter(AGORA.comSom).length, nP = fila.length - nT;
     const feitoHoje = id => feitos.includes(id) ? `<span class="gf-selo gf-ok">${ICONE.check}Feito hoje</span>` : '';
     return `<header class="gf-pilha"><h2 class="gf-h">${plural(nT, 'treino', 'treinos')}${nP ? ` e ${plural(nP, 'preparo', 'preparos')}` : ''} · cerca de ${minTxt(SESSAO.duracao(s))}</h2>
         <p class="gf-apoio">Começar toca o primeiro treino que falta. Toque num treino para abrir; no botão ao lado, troque, suba ou tire.</p></header>
-      ${segmento('min-s', 'Tempo disponível', [[10, '10 min'], [20, '20 min'], [30, '30 min'], [45, '45 min']], s.minutos)}
+      ${segmento('min-s', 'Tempo disponível', [[5, '5 min'], [10, '10 min'], [15, '15 min'], [20, '20 min']], s.minutos)}
       ${s.etapas.map(e => `<section class="gf-pilha" aria-labelledby="et-${e.id}"><h3 class="gf-h3" id="et-${e.id}">${esc(e.nome)}</h3>
         ${e.itens.length ? `<ul class="gf-lista">${e.itens.map((id, i) => { const ex = DADOS.buscar(id); if (!ex) return '';
           return `<li class="gf-com-acao">${linhaEx(ex, { rota: `treino/${id}/sessao`, extra: feitoHoje(id), titulo: ex.num ? undefined : ex.nome }).replace(/^<li>|<\/li>$/g, '')}<button type="button" class="gf-acao-linha" data-item="${e.id}:${i}" aria-label="Trocar, subir ou tirar ${esc(ex.num ? '#' + ex.id : ex.nome || ex.objetivo)}">${ICONE.reticencias}</button></li>`; }).join('')}</ul>`
@@ -249,10 +249,10 @@ TELAS.sessao = {
   ligar(r) {
     const s = SESSAO.atual(); if (!s) return;
     const alvo = v => { const [e, i] = v.split(':'); return [s.etapas.find(x => x.id === e), +i]; };
-    r.querySelectorAll('[data-seg-min-s]').forEach(b => b.onclick = () => { const m = +b.dataset.segMinS; DADOS.mudarAparelho({ minutosSessao: m }); SESSAO.guardar(SESSAO.montar(m)); APP.redesenhar(); });
+    r.querySelectorAll('[data-seg-min-s]').forEach(b => b.onclick = () => { const m = +b.dataset.segMinS; DADOS.mudarAparelho({ minutosAquecer: m }); SESSAO.guardar(SESSAO.montar(m)); APP.redesenhar(); });
     r.querySelectorAll('[data-item]').forEach(b => b.onclick = () => {
       const [e, i] = alvo(b.dataset.item), ex = DADOS.buscar(e.itens[i]); if (!ex) return;
-      const ops = [['trocar', 'Trocar por outro treino'], ...(i ? [['subir', 'Subir uma posição']] : []), ['tirar', 'Tirar da sessão']];
+      const ops = [['trocar', 'Trocar por outro treino'], ...(i ? [['subir', 'Subir uma posição']] : []), ['tirar', 'Tirar do aquecimento']];
       KitFacil.dialogo.abrir({ titulo: ex.num ? `#${ex.id}` : (ex.nome || 'Treino'), sub: e.nome, classe: 'kf-curto', nome: 'item-sessao',
         corpo: `<ul class="kf-mais-lista">${ops.map(([a, t]) => `<li><button type="button" class="kf-aj-item" data-op="${a}"><span class="kf-aj-tx"><b>${t}</b></span></button></li>`).join('')}</ul>`,
         aoMontar: d => d.querySelectorAll('[data-op]').forEach(x => x.onclick = () => {
@@ -266,7 +266,7 @@ TELAS.sessao = {
   },
   acoes() {
     const s = SESSAO.atual(), a = s && AGORA.atual(s); if (!a) return '';
-    return `<button type="button" class="kf-btn kf-comecar" data-acao="comecar">${ICONE.play}${a.feita ? 'Tocar o principal de novo' : (s.feitos || []).length ? 'Continuar' : 'Começar'}</button>`;
+    return `<button type="button" class="kf-btn kf-comecar" data-acao="comecar">${ICONE.play}${a.feita ? 'Aquecer de novo' : (s.feitos || []).length ? 'Continuar' : 'Começar'}</button>`;
   },
   acao(nome) { if (nome === 'comecar') AGORA.tocar(); },
 };

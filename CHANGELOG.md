@@ -3,6 +3,20 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.9.0 · 2026-12-08
+
+Mudança de foco, pedida pelo Bruno: "Eu quero o Guitarra Fácil para salvar minhas playlists, conhecer e explorar TODAS
+as escalas e manter exercícios de aquecimento e aperfeiçoamento de técnicas." O desenho foi aprovado no canvas
+"Guitarra Fácil: playlists, escalas e técnica" e publicado com "Publique". A tablatura de músicas fica fora do app: o
+Songsterr faz isso melhor, e cada música abre lá.
+
+- **Navegação nova:** Playlists, Escalas, o Aquecer no centro, Técnica e Mais (Regras do app, Art. 5º, novo texto). O app abre em Playlists. O Início saiu; o endereço antigo leva a Técnica. Explorar, Tocar livre, Todos os treinos (exercícios, músicas de domínio público e ideias), Afinador, Metrônomo e Progresso ficam em Mais.
+- **Playlists:** listas da própria pessoa, guardadas no aparelho e na nuvem dela. Para trazer uma playlist, cola-se as músicas, uma por linha ("Música - Banda"). Cada música guarda a situação (quero tocar, aprendendo, já toco) e uma anotação, e abre a busca no YouTube Music (Ouvir) e no Songsterr (Tablatura), em outra aba. A playlist pode guardar o link da original. Renomear, embaralhar e apagar (com confirmação) ficam no botão de opções.
+- **Escalas:** tela própria, com 57 escalas em oito grupos (escala maior e modos, pentatônicas e blues, menor harmônica, menor melódica e maior harmônica com os modos, simétricas, bebop e do mundo), em 12 tons, no braço inteiro, por notas ou intervalos. Cada uma mostra a fórmula, as notas, o som, os acordes (nas de sete notas, cada um abre o diagrama) e as parentes. Ouvir toca a escala subindo e descendo; Improvisar leva a escala para o Tocar livre, com a bateria. Busca pelo nome e "Montar a sua": marque os intervalos e o app diz o nome, se ela existir. A última escala vista fica guardada neste aparelho. A guia Escalas do Explorar saiu.
+- **Técnica:** o aquecimento de hoje no alto, com um toque (Aquecer agora, o mesmo do centro da barra), e as técnicas do catálogo, cada uma com o recorde: o maior andamento marcado como limpo. Cada técnica abre a evolução das últimas 8 semanas e os exercícios por nível.
+- **Aquecimento no lugar da sessão de cinco etapas:** um preparo do corpo e treinos curtos de dedos, palhetada, ligados e ritmo, revezados, em 5, 10, 15 ou 20 minutos (10 de fábrica). Muda a cada dia; "Ver e mudar" troca, sobe ou tira um treino.
+- **Dados:** as playlists entram na sincronização, na cópia de segurança e na privacidade.
+
 ## 0.8.1 · 2026-12-06
 
 - No fim do treino, "Ainda não" e "Saiu limpo" estavam colados um no outro; agora têm 8 px entre si, para não tocar

@@ -55,37 +55,29 @@ function semanaHTML() {
   }).join('')}</ol>`;
 }
 
-/* ---------- sessão de hoje: cinco etapas dentro do tempo escolhido ---------- */
+/* ---------- aquecimento de hoje (desde a 0.9.0; antes, a sessão de cinco etapas) ----------
+   Um preparo do corpo e treinos curtos de dedos, palhetada, ligados e ritmo, revezados, dentro do tempo escolhido
+   (5, 10, 15 ou 20 minutos; 10 de fábrica). Muda de um dia para o outro e se monta sozinho ao abrir o app. */
 const SESSAO = (() => {
-  const ETAPAS = [['preparo', 'Preparação', .1], ['aquecimento', 'Aquecimento', .15], ['principal', 'Treino principal', .4], ['aplicacao', 'Aplicação musical', .25], ['encerramento', 'Encerramento', .1]];
+  const ETAPAS = [['preparo', 'Preparo do corpo'], ['aquecimento', 'Aquecimento']];
+  const FAMILIAS = ['dedos', 'palhetada', 'ligados', 'ritmo'];
   const semente = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
   const girar = (lista, n) => lista.length ? lista.map((x, i) => lista[(i + n) % lista.length]) : lista;
   function pool(etapa, perfil) {
-    const nv = perfil.nivel, L = CATALOGO.LISTA;
+    const nv = perfil.nivel, L = CATALOGO.LISTA, s = semente();
     if (etapa === 'preparo') return L.filter(e => e.tipo === 'preparo' && e.objetivo !== 'Soltar o corpo depois de tocar').map(e => e.id);
-    if (etapa === 'encerramento') return [L.find(e => e.objetivo === 'Soltar o corpo depois de tocar').id, ...L.filter(e => e.familia === 'ritmo' && e.nivel <= nv).map(e => e.id)];
-    if (etapa === 'aquecimento') return L.filter(e => ['dedos', 'palhetada'].includes(e.familia) && e.nivel <= nv).map(e => e.id);
-    if (etapa === 'aplicacao') return [...BIBLIOTECA.OBRAS.filter(o => o.nivel <= nv).map(o => 'b-' + o.id), ...L.filter(e => ['acordes', 'power', 'arpejos'].includes(e.familia) && e.nivel === nv).map(e => e.id)];
-    // principal: o caminho do iniciante enquanto não termina; depois, a competência menos praticada
-    if (nv === 1) { const falta = CATALOGO.CAMINHO.filter(id => CATALOGO.porId(id).tipo !== 'preparo' && !DADOS.estadoEx(id).limpos); if (falta.length) return falta; }
-    const comp = DADOS.competencias();
-    const ordem = CATALOGO.COMPETENCIAS.map(c => c[0]).filter(c => c !== 'preparo').sort((a, b) => comp[a].seg - comp[b].seg);
-    return ordem.flatMap(c => L.filter(e => e.competencia === c && e.nivel === nv).map(e => e.id));
+    // uma família de cada vez: dedos, palhetada, ligados, ritmo, dedos…
+    const filas = FAMILIAS.map((f, i) => girar(L.filter(e => e.familia === f && e.nivel <= nv).map(e => e.id), s + i));
+    const out = [];
+    for (let i = 0; out.length < filas.reduce((t, f) => t + f.length, 0); i++) filas.forEach(f => { if (f[i]) out.push(f[i]); });
+    return girar(out, s % FAMILIAS.length);
   }
   function montar(minutos) {
-    const perfil = DADOS.perfil(), n = Math.max(3, Math.round(minutos / 4)), s = semente();
-    const etapas = ETAPAS.map(([id, nome, pct]) => {
-      let q = Math.round(n * pct);
-      if (id === 'preparo' || id === 'principal') q = Math.max(1, q);
-      if (id === 'aquecimento' && minutos >= 10) q = Math.max(1, q);
-      const p = id === 'principal' && perfil.nivel === 1 ? pool(id, perfil) : girar(pool(id, perfil), s);
-      return { id, nome, itens: p.slice(0, q) };
-    });
-    // o tempo dos preparos é fixo; o resto do tempo escolhido se divide entre os treinos tocados
-    // (antes a divisão contava os preparos como se repetissem, e a sessão de 20 min dava 16)
-    const ids = etapas.flatMap(e => e.itens), fixo = ids.reduce((t, id) => { const ex = CATALOGO.porId(id) || {}; return t + (ex.tipo === 'preparo' ? ex.seg : 0); }, 0);
-    const tocados = ids.filter(id => (CATALOGO.porId(id) || {}).tipo !== 'preparo').length;
-    return { dia: hojeISO(), minutos, etapas, feitos: [], alvo: Math.round(Math.max(60, minutos * 60 - fixo) / Math.max(1, tocados)) };
+    const perfil = DADOS.perfil(), prep = girar(pool('preparo', perfil), semente()).slice(0, 1);
+    const fixo = prep.reduce((t, id) => t + ((CATALOGO.porId(id) || {}).seg || 0), 0);
+    const n = Math.max(2, Math.round((minutos * 60 - fixo) / 150));
+    const etapas = [{ id: 'preparo', nome: ETAPAS[0][1], itens: prep }, { id: 'aquecimento', nome: ETAPAS[1][1], itens: pool('aquecimento', perfil).slice(0, n) }];
+    return { dia: hojeISO(), minutos, etapas, feitos: [], alvo: Math.round(Math.max(60, minutos * 60 - fixo) / n) };
   }
   function atual() {
     const a = DADOS.aparelho().sessao;
@@ -116,7 +108,7 @@ const SESSAO = (() => {
 const AGORA = (() => {
   function sessao() {
     let s = SESSAO.atual();
-    if (!s) { s = SESSAO.montar(DADOS.aparelho().minutosSessao || 20); SESSAO.guardar(s); }
+    if (!s || !s.etapas.some(e => e.id === 'aquecimento')) { s = SESSAO.montar(DADOS.aparelho().minutosAquecer || 10); SESSAO.guardar(s); }
     return s;
   }
   const comSom = id => { const ex = DADOS.buscar(id); return ex && ex.tipo !== 'preparo' ? ex : null; };
@@ -126,7 +118,7 @@ const AGORA = (() => {
   function atual(s = sessao()) {
     const t = tocaveis(s); if (!t.length) return null;
     let id = t.find(x => !feitos(s).includes(x)), feita = false;
-    if (!id) { const p = s.etapas.find(e => e.id === 'principal'); id = (p && p.itens.find(comSom)) || t[0]; feita = true; }
+    if (!id) { id = t[0]; feita = true; }
     return { ex: comSom(id), n: t.indexOf(id) + 1, total: t.length, feita };
   }
   function posicao(id) { const s = SESSAO.atual(); if (!s) return null; const t = tocaveis(s), i = t.indexOf(id); return i < 0 ? null : { n: i + 1, total: t.length }; }
@@ -140,7 +132,7 @@ const AGORA = (() => {
   function feito(id) { const s = SESSAO.atual(); if (!s || !SESSAO.fila(s).includes(id) || feitos(s).includes(id)) return; s.feitos = [...feitos(s), id]; SESSAO.guardar(s); }
   /* abre o palco do treino e o som começa: o toque da pessoa já liberou o áudio */
   function tocar(id) {
-    if (!id) { const a = atual(); if (!a) { APP.ir('treinos'); return; } id = a.ex.id; }
+    if (!id) { const a = atual(); if (!a) { APP.ir('tecnica'); return; } id = a.ex.id; }
     const { nome, args } = APP.rota();
     if (nome === 'treino' && args[0] === id && TREINO.ativo) return;
     // de um treino para o seguinte, o endereço é trocado: o Voltar leva para onde a pessoa estava antes do primeiro
@@ -155,36 +147,7 @@ const AGORA = (() => {
   return { sessao, atual, posicao, proximo, feito, tocar, outro, comSom };
 })();
 
-/* ================= Início: abra e toque ================= */
-/* o palco do treino de agora, com o braço em pista e o Tocar; embaixo, só três caminhos: tocar livre, a sessão e a semana */
 const linhaIr = (attrs, ic, titulo, sub) => `<li><button type="button" class="gf-linha" ${attrs}><span class="gf-linha-ic">${ic}</span><span class="gf-linha-tx"><b>${esc(titulo)}</b><small>${esc(sub)}</small></span>${ICONE.seta}</button></li>`;
-TELAS.inicio = {
-  titulo: 'Início', principal: true,
-  sub: 'Abra e toque: o treino de agora já está no braço.',
-  html() {
-    const s = AGORA.sessao(), a = AGORA.atual(s), p = DADOS.perfil(), sem = DADOS.semana();
-    const nFeitos = (s.feitos || []).filter(AGORA.comSom).length;
-    const palco = a ? `<section class="gf-cena gf-agora" aria-labelledby="h-agora">
-        <p class="gf-agora-rot">${a.feita ? 'Sessão de hoje concluída: toque de novo o treino principal' : `Agora · ${a.n} de ${a.total} na sessão de hoje`}</p>
-        <h2 class="gf-h" id="h-agora">${semQuebra(a.ex.num ? a.ex.objetivo : a.ex.nome || a.ex.objetivo)}</h2>
-        <p class="gf-apoio">${esc(subEx(a.ex))}</p>
-        <figure class="gf-figura gf-pista">${DESENHO.parte(a.ex.partes[0].evs, { canhoto: canhoto(), rotulo: 'Começo do treino no braço: a nota vermelha é onde começa e os números são os dedos' })}</figure>
-        <div class="gf-agora-acoes">${a.feita ? '' : `<button type="button" class="kf-btn kf-sec" id="agora-outro" aria-label="Outro treino">${ICONE.sortear}Outro</button>`}<button type="button" class="kf-btn kf-comecar" id="agora-tocar">${ICONE.play}${a.feita ? 'Tocar de novo' : 'Tocar'}</button></div>
-      </section>` : '';
-    const semana = sem.treinos ? `${minTxt(sem.seg)} de ${p.metaSemana} min · ${plural(DADOS.sequencia(), 'dia seguido', 'dias seguidos')}` : `Nenhum treino ainda. A meta é ${p.metaSemana} min.`;
-    return `${palco}
-      <ul class="gf-lista" id="caminhos">
-        ${linhaIr('data-ir="livre"', ICONE.bateria, 'Tocar livre', 'Bateria e escala no braço, para improvisar')}
-        ${linhaIr('data-ir="sessao"', ICONE.sessao, 'Sessão de hoje', nFeitos ? `${nFeitos} de ${a ? a.total : 0} treinos feitos · ${s.minutos} min` : `${plural(a ? a.total : 0, 'treino', 'treinos')} em ${s.minutos} min, para ver e mudar`)}
-        ${linhaIr('data-ir="progresso"', ICONE.progresso, 'Esta semana', semana)}
-      </ul>`;
-  },
-  ligar(r) {
-    const t = $('#agora-tocar', r); if (t) t.onclick = () => AGORA.tocar();
-    const o = $('#agora-outro', r);
-    if (o) o.onclick = () => { if (AGORA.outro()) { APP.redesenhar(); KitFacil.avisar('Treino trocado.'); } else KitFacil.avisar('Não há outro treino para esta etapa.'); };
-  },
-};
 
 /* ================= Treinos: exercícios, músicas e ideias ================= */
 /* três guias; os favoritos de cada uma ficam no alto dela. Competência só chega pelo Progresso (uma faixa mostra o filtro) */
@@ -193,8 +156,8 @@ const favoritosDe = filtro => DADOS.favoritos().map(DADOS.buscar).filter(e => e 
 const secaoFavoritos = lista => lista.length ? `<section class="gf-pilha" aria-labelledby="h-fav"><h2 class="gf-h" id="h-fav">Favoritos</h2>
   <ul class="gf-lista">${lista.map(e => linhaEx(e, { titulo: e.num ? undefined : e.nome })).join('')}</ul></section>` : '';
 TELAS.treinos = {
-  titulo: 'Treinos', principal: true,
-  sub: 'Exercícios, músicas e suas ideias.',
+  titulo: 'Todos os treinos', principal: true,
+  sub: 'Os exercícios, as músicas de domínio público e as suas ideias.',
   html() {
     const abas = KitFacil.ui.abas({ itens: [['exercicios', 'Exercícios'], ['musicas', 'Músicas'], ['ideias', 'Ideias']], atual: FILTRO.aba, rotulo: 'Partes de Treinos', dado: 'aba-treinos' });
     if (FILTRO.aba === 'musicas') {

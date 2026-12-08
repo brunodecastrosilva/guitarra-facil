@@ -1,6 +1,6 @@
 /* Guitarra Fácil · dados: o que fica guardado neste aparelho (prefixo guitarrafacil.) e a junção com a nuvem.
    Registros sincronizados, cada um com a hora da última mudança (t): prática, favoritos, ideias do Estúdio, andamento de
-   cada treino e o perfil (nível, mão, afinação, metas). As exclusões ficam marcadas em del, para não voltarem.
+   cada treino, as playlists e o perfil (nível, mão, afinação, metas). As exclusões ficam marcadas em del, para não voltarem.
    Não sincronizam (Art. 34): os volumes deste aparelho e a sessão em andamento.
    Três estados, sempre separados: praticado (o app registrou o tempo tocado), concluído (a própria pessoa marcou "saiu
    limpo") e avaliado (não existe: o app não mede a execução). */
@@ -8,9 +8,9 @@
 
 const DADOS = (() => {
   const PREFIXO = 'guitarrafacil.', CHAVE = PREFIXO + 'db', CHAVE_APARELHO = PREFIXO + 'aparelho';
-  const COLECOES = ['pratica', 'fav', 'ideias', 'andamento'];
+  const COLECOES = ['pratica', 'fav', 'ideias', 'andamento', 'listas'];
   const PERFIL_PADRAO = { nivel: 1, mao: 'destro', afin: 'padrao', notacao: 'nomes', metronomo: true, contagem: true, voltas: 2, metaSemana: 60, metaMes: '', metaTri: '', t: 0 };
-  const vazio = () => ({ v: 1, pratica: {}, fav: {}, ideias: {}, andamento: {}, perfil: { ...PERFIL_PADRAO }, del: {} });
+  const vazio = () => ({ v: 1, pratica: {}, fav: {}, ideias: {}, andamento: {}, listas: {}, perfil: { ...PERFIL_PADRAO }, del: {} });
   const lerLS = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? padrao; } catch { return padrao; } };
   const gravarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
@@ -121,8 +121,14 @@ const DADOS = (() => {
   function salvarIdeia(i) { i.t = agora(); db.ideias[i.id] = i; delete db.del['ideias:' + i.id]; salvar(); return i; }
   function apagarIdeia(id) { delete db.ideias[id]; db.del['ideias:' + id] = agora(); salvar(); }
 
+  /* ---------- playlists (desde a 0.9.0): { id, nome, url, musicas: [{ id, titulo, banda, sit, nota }], criada, t } ---------- */
+  const listas = () => Object.values(db.listas).sort((a, b) => (b.criada || 0) - (a.criada || 0));
+  const lista = id => db.listas[id] || null;
+  function salvarLista(l) { l.t = agora(); db.listas[l.id] = l; delete db.del['listas:' + l.id]; salvar(); return l; }
+  function apagarLista(id) { delete db.listas[id]; db.del['listas:' + id] = agora(); salvar(); }
+
   /* ---------- sincronização: junção registro a registro, a mudança mais recente vence ---------- */
-  const pacote = () => ({ v: 1, pratica: db.pratica, fav: db.fav, ideias: db.ideias, andamento: db.andamento, perfil: db.perfil, del: db.del });
+  const pacote = () => ({ v: 1, pratica: db.pratica, fav: db.fav, ideias: db.ideias, andamento: db.andamento, listas: db.listas, perfil: db.perfil, del: db.del });
   function aplicar(remoto) {
     if (!remoto || typeof remoto !== 'object') return false;
     const antes = KitFacil.canon(pacote());
@@ -140,14 +146,14 @@ const DADOS = (() => {
     if (mudou) gravarLS(CHAVE, db);
     return mudou;
   }
-  const igual = (a, r) => KitFacil.canon(a) === KitFacil.canon({ v: 1, pratica: r.pratica || {}, fav: r.fav || {}, ideias: r.ideias || {}, andamento: r.andamento || {}, perfil: r.perfil || {}, del: r.del || {} });
+  const igual = (a, r) => KitFacil.canon(a) === KitFacil.canon({ v: 1, pratica: r.pratica || {}, fav: r.fav || {}, ideias: r.ideias || {}, andamento: r.andamento || {}, listas: r.listas || {}, perfil: r.perfil || {}, del: r.del || {} });
 
   /* ---------- cópia de segurança ---------- */
   const copia = () => JSON.parse(JSON.stringify(pacote()));
   function restaurar(dados) { if (!dados || typeof dados !== 'object') return false; db = normalizar(dados); salvar(); return true; }
-  const temDados = () => Object.keys(db.pratica).length > 0 || Object.keys(db.ideias).length > 0 || Object.keys(db.fav).length > 0;
+  const temDados = () => Object.keys(db.pratica).length > 0 || Object.keys(db.ideias).length > 0 || Object.keys(db.fav).length > 0 || Object.keys(db.listas).length > 0;
 
   return { PREFIXO, perfil, mudarPerfil, aparelho, mudarAparelho, registrarPratica, marcarLimpo, praticas, andamento, guardarAndamento,
-    estadoEx, semana, sequencia, competencias, buscar, favorito, alternarFavorito, favoritos, ideias, ideia, salvarIdeia, apagarIdeia,
+    estadoEx, semana, sequencia, competencias, buscar, favorito, alternarFavorito, favoritos, ideias, ideia, salvarIdeia, apagarIdeia, listas, lista, salvarLista, apagarLista,
     pacote, aplicar, igual, copia, restaurar, temDados, demo, lerLS, gravarLS, set aoMudar(f) { aoMudar = f; } };
 })();

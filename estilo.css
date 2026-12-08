@@ -264,3 +264,46 @@ h3.gf-h3{font:800 var(--kf-t-cartao)/1.2 var(--kf-font-display);margin:4px 0 0;l
 #fim .kf-faixa-acao{display:flex;flex-wrap:wrap;gap:8px}
 /* Tocar livre: as luzes do tempo em cima do braço */
 .gf-livre{align-items:stretch;gap:12px;padding-top:16px}
+
+/* ===== 0.9.0: Playlists, Escalas e Técnica ===== */
+.gf-esc-cab{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gf-esc-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.gf-esc-acoes > .kf-btn{flex:1 1 180px;min-width:0;text-decoration:none}
+.gf-esc-ctl{display:grid;grid-template-columns:1fr;gap:12px;min-width:0}
+@media (min-width:720px){.gf-esc-ctl{grid-template-columns:minmax(0,160px) minmax(0,1fr) minmax(0,1fr);align-items:end}}
+.gf-largo{width:100%;text-decoration:none}
+/* fichas: acordes da escala e intervalos do Montar a sua */
+.gf-fichas{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.gf-ficha{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--kf-surface);box-shadow:inset 0 0 0 1px var(--kf-line-2);color:var(--kf-ink);font-weight:700;cursor:pointer}
+span.gf-ficha{cursor:default}
+.gf-ficha:hover:not(:disabled){background:var(--kf-surface-2)}
+.gf-ficha[aria-pressed="true"]{background:var(--kf-comecar);color:var(--kf-comecar-ink);box-shadow:none}
+.gf-ficha:disabled{opacity:1;background:var(--kf-comecar);color:var(--kf-comecar-ink);box-shadow:none;cursor:default}
+.gf-ficha-x{color:var(--kf-muted)}
+/* grupos do catálogo de escalas */
+.gf-grupo{display:flex;flex-direction:column;gap:8px}
+.gf-grupo-cab{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border:0;border-radius:14px;background:var(--kf-surface);box-shadow:inset 0 0 0 1px var(--kf-line);color:var(--kf-ink);font-weight:700;text-align:left;cursor:pointer}
+.gf-grupo-cab span{flex:1}
+.gf-grupo-cab small{color:var(--kf-muted);font-weight:400}
+.gf-grupo-cab .kf-i{color:var(--kf-muted);transition:transform .2s}
+.gf-grupo-cab[aria-expanded="true"] .kf-i{transform:rotate(90deg)}
+.gf-linha.gf-atual{box-shadow:inset 4px 0 0 var(--kf-comecar)}
+.gf-linha.gf-atual b{color:var(--gf-estrela)}
+/* Técnica: o aquecimento e o recorde */
+.gf-passos-aq{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:8px}
+.gf-passos-aq li{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--gf-cena-2);box-shadow:inset 0 0 0 1px var(--gf-cena-linha)}
+.gf-passos-aq b{color:var(--gf-cena-ink);font-weight:700}
+.gf-passos-aq small{color:var(--gf-cena-muted);font-size:var(--kf-t-apoio)}
+.gf-passos-aq li.gf-feito{opacity:.6}
+.gf-passos-aq li.gf-feito b::after{content:" ✓"}
+.gf-recorde{flex:none;font-weight:700;color:var(--kf-ink);font-variant-numeric:tabular-nums}
+.gf-recorde.gf-sem{color:var(--kf-muted);font-weight:400;font-size:var(--kf-t-apoio)}
+.gf-barras{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:20px}
+.gf-barra{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.gf-barra span{font:700 12px/1 var(--kf-font);color:var(--gf-cena-muted);font-variant-numeric:tabular-nums}
+.gf-barra i{display:block;width:100%;max-width:40px;border-radius:6px 6px 0 0;background:#3A3A42}
+.gf-barra.gf-hoje i{background:var(--kf-comecar)}
+.gf-barra.gf-hoje span{color:var(--gf-cena-ink)}
+.gf-barra small{font-size:11px;color:var(--gf-cena-muted);white-space:nowrap}
+/* Playlists */
+.gf-colar{min-height:150px;resize:vertical;font-family:var(--kf-font)}
