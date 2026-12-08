@@ -71,7 +71,7 @@ const DADOS = (() => {
   function mudarPerfil(campos) { Object.assign(db.perfil, campos, { t: agora() }); salvar(); }
 
   /* ---------- aparelho (não sincroniza) ---------- */
-  const APARELHO_PADRAO = { vol: { guitarra: .9, metronomo: .7, bateria: .8 }, sessao: null };
+  const APARELHO_PADRAO = { vol: { guitarra: .9, metronomo: .7, bateria: .8 }, sessao: null, ordemPl: 'playlist' };
   const aparelho = () => { const a = lerLS(CHAVE_APARELHO, {}); return { ...APARELHO_PADRAO, ...a, vol: { ...APARELHO_PADRAO.vol, ...(a.vol || {}) } }; };
   function mudarAparelho(campos) { if (real) return; gravarLS(CHAVE_APARELHO, { ...aparelho(), ...campos }); }
 

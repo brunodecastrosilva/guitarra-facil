@@ -313,3 +313,10 @@ span.gf-ficha{cursor:default}
 @media (max-width:359px){.kf-abas{gap:14px}}
 /* listas longas (a 384 tem 424 músicas): o navegador só desenha as linhas que estão perto da tela */
 #lista-musicas > li{content-visibility:auto;contain-intrinsic-size:auto 64px}
+
+/* Playlist (0.12.0): busca, banda, ordem e situação; no celular uma coluna, com banda e ordem lado a lado a partir de 360 px */
+.gf-pl-filtros{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;margin:4px 0 12px}
+@media (min-width:360px){.gf-pl-filtros{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.gf-pl-busca,.gf-pl-sit{grid-column:1 / -1}}
+@media (min-width:900px){.gf-pl-filtros{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}.gf-pl-busca{grid-column:auto}}
+.gf-pl-conta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.gf-pl-conta .kf-ajuda{margin:0}

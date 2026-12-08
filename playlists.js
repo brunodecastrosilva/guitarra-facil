@@ -7,7 +7,30 @@
 const PLAYLISTS = (() => {
   const SIT = [['quero', 'Quero tocar'], ['aprendendo', 'Aprendendo'], ['toco', 'Já toco']];
   const nomeSit = id => (SIT.find(s => s[0] === id) || SIT[0])[1];
-  const FILTRO_PL = { sit: '' };
+  /* filtros da tela da playlist: valem enquanto a pessoa fica nela; a ordem escolhida fica guardada no aparelho */
+  const FILTRO_PL = { sit: '', banda: '', q: '' };
+  const limparFiltros = () => { FILTRO_PL.sit = ''; FILTRO_PL.banda = ''; FILTRO_PL.q = ''; };
+  const ORDENS = [['playlist', 'Da playlist'], ['musica', 'Música, de A a Z'], ['banda', 'Banda, de A a Z'], ['sit', 'Situação']];
+  const ordemAtual = () => { const o = DADOS.aparelho().ordemPl; return ORDENS.some(x => x[0] === o) ? o : 'playlist'; };
+  const ABC = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true, ignorePunctuation: true });
+  const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const chaveBanda = m => semAcento(m.banda).trim();
+  const PESO_SIT = { aprendendo: 0, quero: 1, toco: 2 };
+  function bandas(ms) { // [chave, nome, quantas], de A a Z; "Sem banda" no fim
+    const mapa = new Map();
+    for (const m of ms) { const k = chaveBanda(m); const b = mapa.get(k); if (b) b[2]++; else mapa.set(k, [k, (m.banda || '').trim() || 'Sem banda', 1]); }
+    return [...mapa.values()].sort((a, b) => (!a[0]) - (!b[0]) || ABC.compare(a[1], b[1]));
+  }
+  function visiveis(ms) {
+    const q = semAcento(FILTRO_PL.q).trim(), pos = new Map(ms.map((m, i) => [m, i]));
+    let vis = ms.filter(m => (!FILTRO_PL.sit || m.sit === FILTRO_PL.sit) && (FILTRO_PL.banda === '' || chaveBanda(m) === FILTRO_PL.banda)
+      && (!q || semAcento(`${m.titulo} ${m.banda || ''} ${m.nota || ''}`).includes(q)));
+    const o = ordemAtual(), porPos = (a, b) => pos.get(a) - pos.get(b);
+    if (o === 'musica') vis = [...vis].sort((a, b) => ABC.compare(a.titulo, b.titulo) || ABC.compare(a.banda || '', b.banda || '') || porPos(a, b));
+    if (o === 'banda') vis = [...vis].sort((a, b) => (!a.banda) - (!b.banda) || ABC.compare(a.banda || '', b.banda || '') || ABC.compare(a.titulo, b.titulo) || porPos(a, b));
+    if (o === 'sit') vis = [...vis].sort((a, b) => (PESO_SIT[a.sit] ?? 1) - (PESO_SIT[b.sit] ?? 1) || porPos(a, b));
+    return { vis, pos };
+  }
   const busca = m => encodeURIComponent(`${m.titulo} ${m.banda || ''}`.trim());
   const linkOuvir = m => `https://music.youtube.com/search?q=${busca(m)}`;
   const linkTab = m => `https://www.songsterr.com/?pattern=${busca(m)}`;
@@ -52,7 +75,7 @@ const PLAYLISTS = (() => {
         const novas = ler($('#pl-colar', d).value);
         if (!novas.length) { KitFacil.avisar('Cole pelo menos uma música.'); return; }
         l.musicas = [...(l.musicas || []), ...novas]; DADOS.salvarLista(l); KitFacil.dialogo.fechar(true);
-        FILTRO_PL.sit = ''; APP.redesenhar();
+        limparFiltros(); APP.redesenhar();
         KitFacil.destacar($(`[data-musica="${novas[0].id}"]`)); // a tela rola até a primeira nova e ela pisca (Anexos, Art. 72)
         KitFacil.avisar(`${plural(novas.length, 'música adicionada', 'músicas adicionadas')}.`);
       }; } });
@@ -112,21 +135,35 @@ const PLAYLISTS = (() => {
     html([id]) {
       const l = DADOS.lista(id);
       if (!l) return KitFacil.ui.vazio({ titulo: 'Playlist não encontrada', texto: 'Ela pode ter sido apagada em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="playlists">Ver as playlists</button>' });
-      const ms = l.musicas || [], vis = FILTRO_PL.sit ? ms.filter(m => m.sit === FILTRO_PL.sit) : ms;
-      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map(m => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${ms.indexOf(m) + 1}</span><span class="gf-linha-tx"><b>${esc(m.titulo)}</b><small>${esc([m.banda, nomeSit(m.sit), m.nota].filter(Boolean).join(' · '))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
-        : ms.length ? KitFacil.ui.vazio({ titulo: 'Nenhuma música nesta situação', texto: 'Escolha Todas para ver a playlist inteira.' })
+      const ms = l.musicas || [], { vis, pos } = visiveis(ms), filtrando = !!(FILTRO_PL.sit || FILTRO_PL.banda !== '' || FILTRO_PL.q.trim());
+      const limpar = '<button type="button" class="kf-btn kf-sec kf-p" data-limpar-filtros>Limpar filtros</button>';
+      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map(m => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${pos.get(m) + 1}</span><span class="gf-linha-tx"><b>${esc(m.titulo)}</b><small>${esc([m.banda, nomeSit(m.sit), m.nota].filter(Boolean).join(' · '))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
+        : ms.length ? KitFacil.ui.vazio({ titulo: 'Nenhuma música com esses filtros', texto: 'Mude a busca, a banda ou a situação, ou limpe os filtros para ver a playlist inteira.', acao: limpar })
           : KitFacil.ui.vazio({ titulo: 'Playlist vazia', texto: 'Toque em <b>Colar músicas</b> e cole as músicas, uma por linha.' });
+      const bs = bandas(ms);
+      const filtros = ms.length ? `<div class="gf-pl-filtros">
+          <div class="gf-campo gf-pl-busca"><label class="kf-rotulo" for="pl-busca">Buscar música ou banda</label><input id="pl-busca" class="kf-entrada" type="search" placeholder="Por exemplo: Hallowed, Maiden" value="${esc(FILTRO_PL.q)}" autocomplete="off" enterkeyhint="search"></div>
+          ${escolhaHTML('pl-banda', 'Banda', [['', `Todas (${bs.length})`], ...bs.map(([k, n, q]) => [k, `${n} (${q})`])], FILTRO_PL.banda)}
+          ${escolhaHTML('pl-ordem', 'Ordem', ORDENS, ordemAtual())}
+          <div class="gf-pl-sit">${segmento('pl-sit', 'Mostrar', [['', 'Todas'], ['quero', 'Quero', 'Quero tocar'], ['aprendendo', 'Aprendendo'], ['toco', 'Já toco']], FILTRO_PL.sit)}</div>
+        </div>
+        ${filtrando && vis.length ? `<div class="gf-pl-conta"><p class="kf-ajuda" role="status">${vis.length === 1 ? 'Mostrando 1' : `Mostrando ${vis.length.toLocaleString('pt-BR')}`} de ${plural(ms.length, 'música', 'músicas')}.</p>${limpar}</div>` : ''}` : '';
       return `<header class="gf-pilha"><p class="gf-apoio">${esc(resumo(l))}. Toque numa música para ouvir, ver a tablatura ou anotar.</p>
           ${l.url ? `<a class="kf-btn kf-comecar gf-largo" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${ICONE.play}Abrir a playlist</a>` : ''}</header>
-        ${ms.length ? segmento('pl-sit', 'Mostrar', [['', 'Todas'], ['quero', 'Quero', 'Quero tocar'], ['aprendendo', 'Aprendendo'], ['toco', 'Já toco']], FILTRO_PL.sit) : ''}
+        ${filtros}
         ${lista}`;
     },
     ligar(r, [id]) {
       const l = DADOS.lista(id); if (!l) return;
       r.querySelectorAll('[data-seg-pl-sit]').forEach(b => b.onclick = () => { FILTRO_PL.sit = b.dataset.segPlSit; APP.redesenhar(); });
+      r.querySelectorAll('[data-limpar-filtros]').forEach(b => b.onclick = () => { limparFiltros(); APP.redesenhar(); });
+      const banda = $('#pl-banda', r), ordem = $('#pl-ordem', r), busca = $('#pl-busca', r);
+      if (banda) banda.onchange = () => { FILTRO_PL.banda = banda.value; APP.redesenhar(); };
+      if (ordem) ordem.onchange = () => { DADOS.mudarAparelho({ ordemPl: ordem.value }); APP.redesenhar(); };
+      if (busca) { let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { FILTRO_PL.q = busca.value.slice(0, 80); APP.redesenhar({ foco: '#pl-busca' }); }, 250); }; }
       r.querySelectorAll('[data-musica]').forEach(b => b.onclick = () => musica(l, b.dataset.musica));
     },
-    preparar(args, novo) { if (novo) FILTRO_PL.sit = ''; },
+    preparar(args, novo) { if (novo) limparFiltros(); },
     acoes([id]) {
       if (!DADOS.lista(id)) return '';
       return `<button type="button" class="kf-btn kf-sec gf-icone" data-acao="opcoes" aria-label="Opções da playlist">${ICONE.reticencias}</button>
@@ -134,5 +171,5 @@ const PLAYLISTS = (() => {
     },
     acao(nome, [id]) { const l = DADOS.lista(id); if (!l) return; if (nome === 'colar') colar(l); if (nome === 'opcoes') opcoes(l); },
   };
-  return { ler, linkOuvir, linkTab };
+  return { ler, linkOuvir, linkTab, visiveis };
 })();

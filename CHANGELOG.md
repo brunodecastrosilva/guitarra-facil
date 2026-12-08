@@ -3,6 +3,15 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.12.0 · 2026-12-08
+
+Pedido do Bruno: corrigir os 3 pontos da auditoria e pôr filtros e ordem nas músicas.
+
+- **Filtros da playlist:** busca pelo nome da música, da banda ou da anotação (sem diferença de acento nem de maiúscula), filtro por banda (cada banda com quantas músicas tem) e o filtro de situação que já existia. Com algum filtro ligado, aparece "Mostrando N de M músicas" e o botão Limpar filtros. Os filtros valem enquanto a pessoa está na playlist.
+- **Ordem da playlist:** da playlist, música de A a Z, banda de A a Z (e música dentro da banda) ou situação (aprendendo, quero tocar, já toco). Só muda a vista: a ordem guardada da playlist não muda, e o número de cada música continua o da posição dela. A ordem escolhida fica guardada neste aparelho.
+- **Kit Fácil 0.9.3:** segmentos com 44 px de altura (Código pede 44 px de alvo) e o resumo novo do Guitarra Fácil na família.
+- **Código 0.15.2:** o Art. 1º § 2º não diz mais que o Guitarra Fácil está em espera, e o Anexo I registra a cor de começar dele (válvula `#FF9A3C`).
+
 ## 0.11.1 · 2026-12-08
 
 Auditoria do banco de prompts (G-1 a G-11), pedida pelo Bruno. Correções:

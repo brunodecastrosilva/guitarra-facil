@@ -723,3 +723,55 @@ test('a playlist 384 já vem no app: 424 músicas, sem contar como dado da pesso
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });
+
+test('playlist: busca, filtro por banda, ordem A–Z guardada no aparelho e Limpar filtros (0.12.0)', async () => {
+  const a = await abrir();
+  const p = a.page;
+  const escolher = (pg, sel, v) => pg.evaluate(([s, x]) => { const e = document.querySelector(s); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
+  await ir(p, 'playlist/pl-384');
+  await p.locator('#lista-musicas').waitFor();
+  const linhas = () => p.$$eval('#lista-musicas .gf-linha', ls => ls.map(l => [l.querySelector('.gf-num').textContent, l.querySelector('b').textContent, l.querySelector('small').textContent.split(' · ')[0]]));
+  assert.equal((await linhas()).length, 424);
+  // busca sem acento nem maiúscula
+  await p.fill('#pl-busca', 'MOTORHEAD');
+  await p.locator('.gf-pl-conta').waitFor();
+  const mh = await linhas();
+  assert.ok(mh.length > 0 && mh.every(l => l[2] === 'Motörhead'), 'a busca acha Motörhead sem o trema');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'pl-busca', 'o foco fica no campo enquanto digita');
+  assert.match(await p.textContent('.gf-pl-conta'), new RegExp(`Mostrando ${mh.length} de 424 músicas`));
+  await p.click('[data-limpar-filtros]');
+  await p.waitForFunction(() => document.querySelectorAll('#lista-musicas .gf-linha').length === 424);
+  assert.equal(await p.inputValue('#pl-busca'), '');
+  // banda
+  await escolher(p, '#pl-banda', 'iron maiden');
+  await p.waitForFunction(() => document.querySelectorAll('#lista-musicas .gf-linha').length < 424);
+  const im = await linhas();
+  assert.ok(im.length > 10 && im.every(l => l[2] === 'Iron Maiden'));
+  // ordem: música de A a Z, mantendo o número da posição na playlist
+  await escolher(p, '#pl-ordem', 'musica');
+  await p.waitForTimeout(700);
+  const az = await linhas(), nomes = az.map(l => l[1]);
+  assert.deepEqual(nomes, [...nomes].sort(new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true, ignorePunctuation: true }).compare));
+  const l = await p.evaluate(() => DADOS.lista('pl-384'));
+  for (const [n, t] of az) assert.equal(l.musicas[+n - 1].titulo, t, 'o número continua o da posição na playlist');
+  assert.equal(await p.evaluate(() => DADOS.aparelho().ordemPl), 'musica');
+  assert.equal(l.musicas[0].titulo, '18 and Life', 'a ordem guardada da playlist não muda');
+  // banda de A a Z, todas as bandas; ao sair e voltar, a ordem fica e os filtros limpam
+  await escolher(p, '#pl-ordem', 'banda');
+  await ir(p, 'playlists'); await ir(p, 'playlist/pl-384');
+  await p.locator('#lista-musicas').waitFor();
+  assert.equal(await p.inputValue('#pl-ordem'), 'banda');
+  assert.equal(await p.inputValue('#pl-banda'), '');
+  const bs = (await linhas()).map(x => x[2]);
+  assert.equal(bs.length, 424);
+  assert.deepEqual(bs, [...bs].sort(new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true, ignorePunctuation: true }).compare));
+  // nada encontrado: aviso com Limpar filtros
+  await p.fill('#pl-busca', 'zzzz nada');
+  await p.locator('.kf-vazio', { hasText: 'Nenhuma música com esses filtros' }).waitFor();
+  await p.click('.kf-vazio [data-limpar-filtros]');
+  await p.waitForFunction(() => document.querySelectorAll('#lista-musicas .gf-linha').length === 424);
+  // segmentos com 44 px (Kit 0.9.3)
+  assert.equal(await p.$eval('.kf-seg button', b => Math.round(b.getBoundingClientRect().height)), 44);
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
