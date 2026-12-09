@@ -52,7 +52,7 @@ const PLAYLISTS = (() => {
     if (linhas.length > LIMITE) KitFacil.avisar(`Entraram as primeiras ${LIMITE.toLocaleString('pt-BR')} músicas. Cole o resto em seguida.`);
     return linhas.slice(0, LIMITE).map(l => {
       const m = /^(.+?)\s*(?:\t|\s[-–—·|]\s)\s*(.+)$/.exec(l);
-      return { id: novoId(), titulo: (m ? m[1] : l).trim().slice(0, 120), banda: (m ? m[2] : '').trim().slice(0, 80), sit: 'quero', nota: '' };
+      return { id: novoId(), titulo: (m ? m[1] : l).trim().slice(0, 120), banda: (m ? m[2] : '').trim().slice(0, 80), sit: 'nao', nota: '' }; // padrão: Não quero (0.14.2)
     });
   }
   const resumo = l => { const ms = l.musicas || [], ap = ms.filter(m => m.sit === 'aprendendo').length, tc = ms.filter(m => m.sit === 'toco').length;

@@ -33,11 +33,23 @@ const DADOS = (() => {
   /* playlist com os campos que as telas esperam: nome e textos como texto, músicas como lista de objetos */
   const SITS = ['quero', 'aprendendo', 'toco', 'nao'];
   const texto = (v, n) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, n);
+  /* 0.14.2 (pedido do Bruno: "Marque todas as músicas por padrão com 'não quero' inclusive todas as atuais do app"):
+     o padrão passou de "Quero tocar" para "Não quero". Playlist gravada antes da mudança (t < NAO_QUERO_T) tem as
+     músicas em "Quero tocar" trocadas por "Não quero"; Aprendendo e Já toco ficam. A playlist convertida recebe a data
+     fixa NAO_QUERO_T, igual em todo aparelho: a conversão de um aparelho não vence uma escolha feita depois em outro. */
+  const NAO_QUERO_T = Date.UTC(2026, 11, 9, 2, 30);
+  let convertidas = 0;
   function limparLista(l, id) {
-    const ms = Array.isArray(l.musicas) ? l.musicas : [];
-    return { ...l, id: texto(l.id || id, 80), nome: texto(l.nome, 60) || 'Playlist', url: texto(l.url, 500),
-      musicas: ms.filter(m => m && typeof m === 'object').map((m, i) => ({ ...m, id: texto(m.id || `${id}-m${i}`, 80),
-        titulo: texto(m.titulo, 120) || 'Sem nome', banda: texto(m.banda, 80), sit: SITS.includes(m.sit) ? m.sit : 'quero', nota: texto(m.nota, 140) })) };
+    const ms = Array.isArray(l.musicas) ? l.musicas : [], antiga = (l.t || 0) < NAO_QUERO_T;
+    let trocou = false;
+    const o = { ...l, id: texto(l.id || id, 80), nome: texto(l.nome, 60) || 'Playlist', url: texto(l.url, 500),
+      musicas: ms.filter(m => m && typeof m === 'object').map((m, i) => {
+        let sit = SITS.includes(m.sit) ? m.sit : 'nao';
+        if (antiga && sit === 'quero') { sit = 'nao'; trocou = true; }
+        return { ...m, id: texto(m.id || `${id}-m${i}`, 80), titulo: texto(m.titulo, 120) || 'Sem nome', banda: texto(m.banda, 80), sit, nota: texto(m.nota, 140) };
+      }) };
+    if (trocou) { o.t = NAO_QUERO_T; convertidas++; }
+    return o;
   }
   function normalizar(d) {
     if (antigo(d)) return migrar(d);
@@ -53,6 +65,7 @@ const DADOS = (() => {
     return o;
   }
   let db = normalizar(lerLS(CHAVE, null));
+  if (convertidas) gravarLS(CHAVE, db); // a conversão para Não quero fica gravada (e vai para a nuvem na próxima junção)
   let real = null; // durante a demonstração do guia, os dados verdadeiros ficam guardados aqui
   let aoMudar = () => {};
 
@@ -150,7 +163,7 @@ const DADOS = (() => {
     db.semente[base.id] = agora(); // marca também quem já tinha a playlist (ou a apagou) antes da 0.13.0
     if (db.listas[base.id] || db.del['listas:' + base.id]) { salvar(); return false; }
     db.listas[base.id] = { id: base.id, nome: base.nome, url: base.url || '', criada: SEMENTE_T, t: SEMENTE_T,
-      musicas: base.musicas.map(([titulo, banda], i) => ({ id: base.id + '-' + (i + 1), titulo, banda, sit: 'quero', nota: '' })) };
+      musicas: base.musicas.map(([titulo, banda], i) => ({ id: base.id + '-' + (i + 1), titulo, banda, sit: 'nao', nota: '' })) };
     salvar(); return true;
   }
 

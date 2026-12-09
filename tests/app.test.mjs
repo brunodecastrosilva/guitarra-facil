@@ -709,7 +709,7 @@ test('a playlist 384 já vem no app: 424 músicas, sem contar como dado da pesso
   assert.match(await p.textContent('#lista-playlists'), /424 músicas/);
   const l = await p.evaluate(() => DADOS.lista('pl-384'));
   assert.equal(l.musicas.length, 424);
-  assert.deepEqual([l.musicas[0].titulo, l.musicas[0].banda, l.musicas[0].sit], ['18 and Life', 'Skid Row', 'quero']);
+  assert.deepEqual([l.musicas[0].titulo, l.musicas[0].banda, l.musicas[0].sit], ['18 and Life', 'Skid Row', 'nao']);
   assert.ok(l.musicas.every(m => !/remaster|remix/i.test(m.titulo)), 'sem "Remaster" nem "Remix" no nome, para a busca achar');
   assert.equal(new Set(l.musicas.map(m => m.id)).size, 424);
   assert.equal(await p.evaluate(() => DADOS.temDados()), false, 'a playlist que vem no app não tira a apresentação de quem chega');
@@ -809,16 +809,17 @@ test('playlist: etiqueta colorida de situação em cada música, Não quero e qu
   assert.deepEqual(await p.$$eval('#pl-ordem option', o => o.map(x => x.value)), ['musica', 'banda', 'sit']);
   assert.match(await p.textContent('.gf-pl-conta'), /em ordem de música, de A a Z/);
   const n = sel => p.$eval(`.gf-chip[data-seg-pl-sit="${sel}"] .gf-chip-n`, e => e.textContent);
-  assert.equal(await n(''), '424'); assert.equal(await n('quero'), '424'); assert.equal(await n('nao'), '0');
+  assert.equal(await n(''), '424'); assert.equal(await n('nao'), '424', 'o padrão é Não quero (0.14.2)'); assert.equal(await n('quero'), '0');
   // marcar uma música como Não quero
   await p.click('#lista-musicas [data-musica]');
   await p.locator('[data-kf-dialogo="musica"]').waitFor();
-  await p.click('[data-seg-mu-sit="nao"]');
   assert.equal(await p.getAttribute('[data-seg-mu-sit="nao"]', 'aria-pressed'), 'true');
+  await p.click('[data-seg-mu-sit="quero"]');
+  assert.equal(await p.getAttribute('[data-seg-mu-sit="quero"]', 'aria-pressed'), 'true');
   await p.click('#mu-salvar');
-  await p.waitForFunction(() => document.querySelector('.gf-chip[data-seg-pl-sit="nao"] .gf-chip-n')?.textContent === '1');
-  assert.equal(await n('quero'), '423');
-  assert.equal(await p.$eval('#lista-musicas .gf-et', e => [e.textContent, e.className].join('|')), 'Não quero|gf-et gf-et-nao');
+  await p.waitForFunction(() => document.querySelector('.gf-chip[data-seg-pl-sit="quero"] .gf-chip-n')?.textContent === '1');
+  assert.equal(await n('nao'), '423');
+  assert.equal(await p.$eval('#lista-musicas .gf-et', e => [e.textContent, e.className].join('|')), 'Quero tocar|gf-et gf-et-quero');
   // cores diferentes nas quatro etiquetas
   const cores = await p.$$eval('.gf-chip.gf-et-quero, .gf-chip.gf-et-aprendendo, .gf-chip.gf-et-toco, .gf-chip.gf-et-nao', bs => bs.map(b => getComputedStyle(b).backgroundColor));
   assert.equal(new Set(cores).size, 4);
@@ -828,6 +829,26 @@ test('playlist: etiqueta colorida de situação em cada música, Não quero e qu
   await p.click('.gf-chip[data-seg-pl-sit="nao"]');
   await p.waitForTimeout(300);
   assert.equal(await p.getAttribute('.gf-chip[data-seg-pl-sit="nao"]', 'aria-pressed'), 'true');
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
+
+test('0.14.2: playlist gravada antes vira Não quero onde estava Quero tocar; Aprendendo e Já toco ficam; escolha posterior não volta', async () => {
+  const a = await abrir();
+  const p = a.page;
+  const T = Date.UTC(2026, 11, 9, 2, 30);
+  await p.evaluate(() => { const k = 'guitarrafacil.db', d = JSON.parse(localStorage.getItem(k) || '{}');
+    d.listas = { velha: { id: 'velha', nome: 'Velha', t: Date.UTC(2026, 11, 8), musicas: [{ id: 'a', titulo: 'A', sit: 'quero' }, { id: 'b', titulo: 'B', sit: 'aprendendo' }, { id: 'c', titulo: 'C', sit: 'toco' }] },
+      nova: { id: 'nova', nome: 'Nova', t: Date.UTC(2026, 11, 10), musicas: [{ id: 'd', titulo: 'D', sit: 'quero' }] } };
+    localStorage.setItem(k, JSON.stringify(d)); });
+  await p.reload();
+  await p.locator('#tela .kf-titulo').waitFor();
+  const v = await p.evaluate(() => [DADOS.lista('velha').musicas.map(m => m.sit), DADOS.lista('velha').t, DADOS.lista('nova').musicas[0].sit]);
+  assert.deepEqual(v, [['nao', 'aprendendo', 'toco'], T, 'quero']);
+  // ficou gravado
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('guitarrafacil.db')).listas.velha.musicas[0].sit), 'nao');
+  // colar música nova entra como Não quero
+  assert.equal(await p.evaluate(() => PLAYLISTS.ler('Música X - Banda Y')[0].sit), 'nao');
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });

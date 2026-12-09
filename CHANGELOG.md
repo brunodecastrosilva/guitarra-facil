@@ -3,6 +3,13 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.14.2 · 2026-12-08
+
+Pedido do Bruno: "Marque todas as músicas por padrão com 'não quero' inclusive todas as atuais do app".
+
+- Música colada, música da playlist 384 que vem no app e situação inválida entram como **Não quero** (antes, Quero tocar).
+- **As atuais:** playlist gravada antes desta versão tem as músicas em Quero tocar trocadas por Não quero (o padrão antigo). Aprendendo e Já toco, que foram escolhas da pessoa, ficam. A playlist convertida recebe uma data fixa (09/12/2026, 02h30 UTC), a mesma em todo aparelho, para que a conversão feita num aparelho não desfaça uma escolha feita depois em outro.
+
 ## 0.14.1 · 2026-12-08
 
 Pedido do Bruno: "'não quero' em vermelho. Ponha a etiqueta na linha do nome da música, mas no canto direito."
