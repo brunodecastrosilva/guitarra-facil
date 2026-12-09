@@ -451,7 +451,7 @@ test('Playlists: nova playlist colando músicas, situação e anotação, links 
   await p.fill('#mu-nota', 'Riff limpo a 140 bpm');
   await p.click('#mu-salvar');
   await esperar(async () => !(await p.evaluate(() => KitFacil.dialogo.aberto())));
-  assert.match(await p.textContent('#lista-musicas'), /AprendendoIron Maiden · Riff limpo a 140 bpm/);
+  assert.match(await p.textContent('#lista-musicas'), /Iron Maiden · Riff limpo a 140 bpm/);
   await p.click('[data-pl-filtros]');
   await p.click('[data-seg-pl-sit="aprendendo"]');
   assert.equal(await p.locator('#lista-musicas li').count(), 1);
@@ -736,7 +736,7 @@ test('playlist: busca, filtro por banda, ordem A–Z guardada no aparelho e Limp
   const escolher = (pg, sel, v) => pg.evaluate(([s, x]) => { const e = document.querySelector(s); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
   await ir(p, 'playlist/pl-384');
   await p.locator('#lista-musicas').waitFor();
-  const linhas = () => p.$$eval('#lista-musicas .gf-linha', ls => ls.map(l => [l.querySelector('.gf-num').textContent, l.querySelector('b').textContent, [...l.querySelector('small').childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').split(' · ')[0]]));
+  const linhas = () => p.$$eval('#lista-musicas .gf-linha', ls => ls.map(l => [l.querySelector('.gf-num').textContent, l.querySelector('.gf-linha-topo b').textContent, l.querySelector('small').textContent.split(' · ')[0]]));
   assert.equal((await linhas()).length, 424);
   // busca sem acento nem maiúscula
   await p.fill('#pl-busca', 'MOTORHEAD');

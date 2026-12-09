@@ -331,12 +331,12 @@ span.gf-ficha{cursor:default}
 /* Etiquetas de situação (0.14.0, pedido do Bruno): cada situação com a sua cor, na linha de cada música e no filtro
    Mostrar, sempre com o nome escrito (a cor nunca é a única informação: Anexos, Art. 16, VI). Contraste AA nos dois temas */
 :root{--gf-et-quero-bg:#E1EAFF;--gf-et-quero-tx:#1D4CB0;--gf-et-aprendendo-bg:#FFEDCC;--gf-et-aprendendo-tx:#7F4300;
-  --gf-et-toco-bg:#D9F2E1;--gf-et-toco-tx:#14613A;--gf-et-nao-bg:#E6E6EA;--gf-et-nao-tx:#4A4A52}
+  --gf-et-toco-bg:#D9F2E1;--gf-et-toco-tx:#14613A;--gf-et-nao-bg:#FBE0DE;--gf-et-nao-tx:#A81C14}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gf-et-quero-bg:#16284A;--gf-et-quero-tx:#93B7FF;--gf-et-aprendendo-bg:#3A2808;--gf-et-aprendendo-tx:#FFC266;
-  --gf-et-toco-bg:#0F3520;--gf-et-toco-tx:#7FDCA2;--gf-et-nao-bg:#26262C;--gf-et-nao-tx:#B4B4BE}}
+  --gf-et-toco-bg:#0F3520;--gf-et-toco-tx:#7FDCA2;--gf-et-nao-bg:#3D1715;--gf-et-nao-tx:#FF8A80}}
 :root[data-theme="dark"]{--gf-et-quero-bg:#16284A;--gf-et-quero-tx:#93B7FF;--gf-et-aprendendo-bg:#3A2808;--gf-et-aprendendo-tx:#FFC266;
-  --gf-et-toco-bg:#0F3520;--gf-et-toco-tx:#7FDCA2;--gf-et-nao-bg:#26262C;--gf-et-nao-tx:#B4B4BE}
-.gf-et{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin-right:8px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1;vertical-align:1px;white-space:nowrap}
+  --gf-et-toco-bg:#0F3520;--gf-et-toco-tx:#7FDCA2;--gf-et-nao-bg:#3D1715;--gf-et-nao-tx:#FF8A80}
+.gf-et{display:inline-flex;align-items:center;flex:none;height:20px;padding:0 8px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1;vertical-align:1px;white-space:nowrap}
 .gf-et-quero{--gf-et-bg:var(--gf-et-quero-bg);--gf-et-tx:var(--gf-et-quero-tx)}
 .gf-et-aprendendo{--gf-et-bg:var(--gf-et-aprendendo-bg);--gf-et-tx:var(--gf-et-aprendendo-tx)}
 .gf-et-toco{--gf-et-bg:var(--gf-et-toco-bg);--gf-et-tx:var(--gf-et-toco-tx)}
@@ -348,3 +348,7 @@ span.gf-ficha{cursor:default}
 .gf-chip:focus-visible{outline:2.5px solid var(--kf-focus);outline-offset:2px}
 .gf-chip-n{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--kf-surface);color:var(--kf-ink);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px var(--kf-line)}
 @media (prefers-reduced-motion: reduce){.gf-chip{transition:none}}
+/* 0.14.1: a etiqueta fica no canto direito da linha do nome; nome comprido quebra a linha antes dela */
+.gf-linha-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.gf-linha-topo > b{flex:1;min-width:0}
+.gf-linha-topo > .gf-et{margin-top:1px}

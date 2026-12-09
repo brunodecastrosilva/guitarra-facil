@@ -3,6 +3,13 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.14.1 · 2026-12-08
+
+Pedido do Bruno: "'não quero' em vermelho. Ponha a etiqueta na linha do nome da música, mas no canto direito."
+
+- A etiqueta de situação saiu da linha da banda e fica no canto direito da linha do nome; nome comprido quebra antes dela.
+- Não quero é vermelha (`#A81C14` sobre `#FBE0DE` no claro; `#FF8A80` sobre `#3D1715` no escuro), com contraste AA. Não é botão de excluir: é etiqueta, sempre com o nome escrito.
+
 ## 0.14.0 · 2026-12-08
 
 Pedido do Bruno: "Quero etiquetas de não quero, quero, aprendendo e já toco e cada etiqueta aparece na linha de cada música. Cada etiqueta com uma cor diferente. Em 'Mostrar' uma etiqueta com a quantidade de músicas naquele filtro. Tire a ordem 'Da playlist'".

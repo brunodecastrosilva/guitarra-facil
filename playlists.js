@@ -159,7 +159,7 @@ const PLAYLISTS = (() => {
       if (!l) return KitFacil.ui.vazio({ titulo: 'Playlist não encontrada', texto: 'Ela pode ter sido apagada em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="playlists">Ver as playlists</button>' });
       const ms = l.musicas || [], { vis, contagem } = visiveis(ms), filtrando = !!(FILTRO_PL.sit || FILTRO_PL.banda !== '' || FILTRO_PL.q.trim());
       const limpar = '<button type="button" class="kf-btn kf-sec kf-p" data-limpar-filtros>Limpar filtros</button>';
-      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map((m, i) => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${i + 1}</span><span class="gf-linha-tx"><b>${esc(m.titulo)}</b><small>${etiqueta(m.sit)}${esc([m.banda, m.nota].filter(Boolean).join(' · '))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
+      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map((m, i) => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${i + 1}</span><span class="gf-linha-tx"><span class="gf-linha-topo"><b>${esc(m.titulo)}</b>${etiqueta(m.sit)}</span><small>${esc([m.banda, m.nota].filter(Boolean).join(' · '))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
         : ms.length ? KitFacil.ui.vazio({ titulo: 'Nenhuma música com esses filtros', texto: 'Mude a busca, a banda ou a situação, ou limpe os filtros para ver a playlist inteira.', acao: limpar })
           : KitFacil.ui.vazio({ titulo: 'Playlist vazia', texto: 'Toque em <b>Colar músicas</b> e cole as músicas, uma por linha.' });
       const bs = bandas(ms);
