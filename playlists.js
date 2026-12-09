@@ -1,11 +1,15 @@
 /* Guitarra Fácil · Playlists (Regras do app, Art. 8º): as listas de músicas da própria pessoa, guardadas no aparelho
-   e na nuvem dela. O app guarda só o nome da música, a banda, a situação (quero tocar, aprendendo, já toco) e uma
+   e na nuvem dela. O app guarda só o nome da música, a banda, a situação (quero tocar, aprendendo, já toco, não quero; cada uma com a sua etiqueta colorida) e uma
    anotação; nenhum áudio e nenhuma tablatura. Ouvir abre a busca da música no YouTube Music e Tablatura abre a busca
    no Songsterr, em outra aba. Para trazer uma playlist, a pessoa cola as músicas, uma por linha. */
 'use strict';
 
 const PLAYLISTS = (() => {
-  const SIT = [['quero', 'Quero tocar'], ['aprendendo', 'Aprendendo'], ['toco', 'Já toco']];
+  const SIT = [['quero', 'Quero tocar'], ['aprendendo', 'Aprendendo'], ['toco', 'Já toco'], ['nao', 'Não quero']];
+  /* escolha da situação em etiquetas coloridas (o filtro Mostrar, com a quantidade, e a janela da música) */
+  const etiquetasHTML = (nome, rotulo, opcoes, atual, contagem) => `<div class="gf-campo gf-pl-sit"><span class="kf-rotulo" id="seg-${nome}">${esc(rotulo)}</span><div class="gf-chips" role="group" aria-labelledby="seg-${nome}">${opcoes.map(([v, t]) =>
+    `<button type="button" class="gf-chip${v ? ` gf-et-${v}` : ''}" data-seg-${nome}="${v}" aria-pressed="${atual === v}">${esc(t)}${contagem ? `<span class="gf-chip-n" aria-label="${plural(contagem[v] || 0, 'música', 'músicas')}">${(contagem[v] || 0).toLocaleString('pt-BR')}</span>` : ''}</button>`).join('')}</div></div>`;
+  const etiqueta = sit => `<span class="gf-et gf-et-${esc(sit)}">${esc(nomeSit(sit))}</span>`;
   const nomeSit = id => (SIT.find(s => s[0] === id) || SIT[0])[1];
   /* filtros da tela da playlist: valem enquanto a pessoa fica nela; a ordem escolhida fica guardada no aparelho */
   const FILTRO_PL = { sit: '', banda: '', q: '', aberto: false };
@@ -14,12 +18,12 @@ const PLAYLISTS = (() => {
      uma a uma travariam, então a lista inteira entra de uma vez */
   let animarLista = false;
   const mudarVista = f => { f(); animarLista = true; APP.redesenhar(); };
-  const ORDENS = [['playlist', 'Da playlist'], ['musica', 'Música, de A a Z'], ['banda', 'Banda, de A a Z'], ['sit', 'Situação']];
-  const ordemAtual = () => { const o = DADOS.aparelho().ordemPl; return ORDENS.some(x => x[0] === o) ? o : 'playlist'; };
+  const ORDENS = [['musica', 'Música, de A a Z'], ['banda', 'Banda, de A a Z'], ['sit', 'Situação']]; // "Da playlist" saiu na 0.14.0, a pedido do Bruno
+  const ordemAtual = () => { const o = DADOS.aparelho().ordemPl; return ORDENS.some(x => x[0] === o) ? o : 'musica'; };
   const ABC = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true, ignorePunctuation: true });
   const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const chaveBanda = m => semAcento(m.banda).trim();
-  const PESO_SIT = { aprendendo: 0, quero: 1, toco: 2 };
+  const PESO_SIT = { aprendendo: 0, quero: 1, toco: 2, nao: 3 };
   function bandas(ms) { // [chave, nome, quantas], de A a Z; "Sem banda" no fim
     const mapa = new Map();
     for (const m of ms) { const k = chaveBanda(m); const b = mapa.get(k); if (b) b[2]++; else mapa.set(k, [k, (m.banda || '').trim() || 'Sem banda', 1]); }
@@ -27,13 +31,14 @@ const PLAYLISTS = (() => {
   }
   function visiveis(ms) {
     const q = semAcento(FILTRO_PL.q).trim(), pos = new Map(ms.map((m, i) => [m, i]));
-    let vis = ms.filter(m => (!FILTRO_PL.sit || m.sit === FILTRO_PL.sit) && (FILTRO_PL.banda === '' || chaveBanda(m) === FILTRO_PL.banda)
-      && (!q || semAcento(`${m.titulo} ${m.banda || ''} ${m.nota || ''}`).includes(q)));
+    const base = ms.filter(m => (FILTRO_PL.banda === '' || chaveBanda(m) === FILTRO_PL.banda) && (!q || semAcento(`${m.titulo} ${m.banda || ''} ${m.nota || ''}`).includes(q)));
+    const contagem = { '': base.length }; SIT.forEach(([id]) => { contagem[id] = 0; }); base.forEach(m => { contagem[m.sit] = (contagem[m.sit] || 0) + 1; });
+    let vis = FILTRO_PL.sit ? base.filter(m => m.sit === FILTRO_PL.sit) : base;
     const o = ordemAtual(), porPos = (a, b) => pos.get(a) - pos.get(b);
     if (o === 'musica') vis = [...vis].sort((a, b) => ABC.compare(a.titulo, b.titulo) || ABC.compare(a.banda || '', b.banda || '') || porPos(a, b));
     if (o === 'banda') vis = [...vis].sort((a, b) => (!a.banda) - (!b.banda) || ABC.compare(a.banda || '', b.banda || '') || ABC.compare(a.titulo, b.titulo) || porPos(a, b));
-    if (o === 'sit') vis = [...vis].sort((a, b) => (PESO_SIT[a.sit] ?? 1) - (PESO_SIT[b.sit] ?? 1) || porPos(a, b));
-    return { vis, pos };
+    if (o === 'sit') vis = [...vis].sort((a, b) => (PESO_SIT[a.sit] ?? 1) - (PESO_SIT[b.sit] ?? 1) || ABC.compare(a.titulo, b.titulo) || porPos(a, b));
+    return { vis, pos, contagem };
   }
   const busca = m => encodeURIComponent(`${m.titulo} ${m.banda || ''}`.trim());
   const linkOuvir = m => `https://music.youtube.com/search?q=${busca(m)}`;
@@ -90,7 +95,7 @@ const PLAYLISTS = (() => {
       corpo: `<div class="gf-pilha"><div class="gf-esc-acoes"><a class="kf-btn kf-comecar" href="${linkOuvir(m)}" target="_blank" rel="noopener noreferrer">${ICONE.ouvir}Ouvir</a>
           <a class="kf-btn kf-sec" href="${linkTab(m)}" target="_blank" rel="noopener noreferrer">${ICONE.roteiro}Tablatura</a></div>
         <p class="kf-ajuda">Ouvir abre o YouTube Music e Tablatura abre o Songsterr, em outra aba.</p>
-        ${segmento('mu-sit', 'Situação', SIT, m.sit)}
+        ${etiquetasHTML('mu-sit', 'Situação', SIT, m.sit)}
         <div class="gf-campo"><label class="kf-rotulo" for="mu-nota">Sua anotação</label><input id="mu-nota" class="kf-entrada" maxlength="140" value="${esc(m.nota)}" placeholder="Por exemplo: riff limpo a 140 bpm; timbre Judas Priest"></div></div>`,
       pe: '<button type="button" class="kf-btn kf-perigo" id="mu-tirar">Remover</button><button type="button" class="kf-btn kf-pri" id="mu-salvar">Salvar</button>',
       aoMontar: d => {
@@ -117,12 +122,11 @@ const PLAYLISTS = (() => {
   }
   function opcoes(l) {
     KitFacil.dialogo.abrir({ titulo: l.nome, sub: 'Playlist', classe: 'kf-curto', nome: 'playlist-mais',
-      corpo: `<ul class="kf-mais-lista">${[['renomear', 'Renomear e mudar o link'], ['embaralhar', 'Embaralhar a ordem'], ['apagar', 'Apagar a playlist']].map(([a, t]) => `<li><button type="button" class="kf-aj-item" data-pl="${a}"><span class="kf-aj-tx"><b>${t}</b></span></button></li>`).join('')}</ul>`,
+      corpo: `<ul class="kf-mais-lista">${[['renomear', 'Renomear e mudar o link'], ['apagar', 'Apagar a playlist']].map(([a, t]) => `<li><button type="button" class="kf-aj-item" data-pl="${a}"><span class="kf-aj-tx"><b>${t}</b></span></button></li>`).join('')}</ul>`,
       aoMontar: d => d.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => {
         const a = b.dataset.pl;
         if (a === 'apagar') { KitFacil.dialogo.confirmar({ titulo: 'Apagar a playlist?', texto: `"${l.nome}" e as ${plural((l.musicas || []).length, 'música', 'músicas')} dela saem deste aparelho e da nuvem. Não dá para desfazer.`, ok: 'Apagar', perigo: true,
           aoConfirmar: () => { DADOS.apagarLista(l.id); KitFacil.avisar('Playlist apagada.'); APP.ir('playlists', { trocar: true }); } }); return; }
-        if (a === 'embaralhar') { const ms = [...(l.musicas || [])]; for (let i = ms.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ms[i], ms[j]] = [ms[j], ms[i]]; } l.musicas = ms; DADOS.salvarLista(l); KitFacil.dialogo.fechar(true); APP.redesenhar(); KitFacil.avisar('Ordem embaralhada.'); return; }
         KitFacil.dialogo.abrir({ titulo: 'Renomear', sub: l.nome, nome: 'renomear-playlist',
           corpo: `<div class="gf-pilha"><div class="gf-campo"><label class="kf-rotulo" for="pl-nome2">Nome</label><input id="pl-nome2" class="kf-entrada" maxlength="60" value="${esc(l.nome)}"></div>
             <div class="gf-campo"><label class="kf-rotulo" for="pl-link2">Link da playlist</label><input id="pl-link2" class="kf-entrada" type="url" inputmode="url" value="${esc(l.url || '')}" placeholder="https://music.youtube.com/playlist?list=…"></div></div>`,
@@ -153,22 +157,21 @@ const PLAYLISTS = (() => {
     html([id]) {
       const l = DADOS.lista(id);
       if (!l) return KitFacil.ui.vazio({ titulo: 'Playlist não encontrada', texto: 'Ela pode ter sido apagada em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="playlists">Ver as playlists</button>' });
-      const ms = l.musicas || [], { vis, pos } = visiveis(ms), filtrando = !!(FILTRO_PL.sit || FILTRO_PL.banda !== '' || FILTRO_PL.q.trim());
+      const ms = l.musicas || [], { vis, contagem } = visiveis(ms), filtrando = !!(FILTRO_PL.sit || FILTRO_PL.banda !== '' || FILTRO_PL.q.trim());
       const limpar = '<button type="button" class="kf-btn kf-sec kf-p" data-limpar-filtros>Limpar filtros</button>';
-      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map(m => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${pos.get(m) + 1}</span><span class="gf-linha-tx"><b>${esc(m.titulo)}</b><small>${esc([m.banda, nomeSit(m.sit), m.nota].filter(Boolean).join(' · '))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
+      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map((m, i) => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${i + 1}</span><span class="gf-linha-tx"><b>${esc(m.titulo)}</b><small>${etiqueta(m.sit)}${esc([m.banda, m.nota].filter(Boolean).join(' · '))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
         : ms.length ? KitFacil.ui.vazio({ titulo: 'Nenhuma música com esses filtros', texto: 'Mude a busca, a banda ou a situação, ou limpe os filtros para ver a playlist inteira.', acao: limpar })
           : KitFacil.ui.vazio({ titulo: 'Playlist vazia', texto: 'Toque em <b>Colar músicas</b> e cole as músicas, uma por linha.' });
       const bs = bandas(ms);
       const ativos = (FILTRO_PL.sit ? 1 : 0) + (FILTRO_PL.banda !== '' ? 1 : 0), ordem = ordemAtual();
-      const vista = [filtrando || ordem !== 'playlist' ? `${vis.length === ms.length ? 'Todas as' : `Mostrando ${vis.length.toLocaleString('pt-BR')} de`} ${plural(ms.length, 'música', 'músicas')}` : '',
-        ordem !== 'playlist' ? `em ordem de ${{ musica: 'música, de A a Z', banda: 'banda, de A a Z', sit: 'situação' }[ordem]}` : ''].filter(Boolean).join(', ');
+      const vista = `${vis.length === ms.length ? 'Todas as' : `Mostrando ${vis.length.toLocaleString('pt-BR')} de`} ${plural(ms.length, 'música', 'músicas')}, em ordem de ${{ musica: 'música, de A a Z', banda: 'banda, de A a Z', sit: 'situação' }[ordem]}`;
       const filtros = ms.length ? `<div class="gf-pl-filtros">
           <div class="gf-pl-busca-linha"><div class="gf-campo gf-pl-busca"><label class="kf-rotulo" for="pl-busca">Buscar música ou banda</label><input id="pl-busca" class="kf-entrada" type="search" placeholder="Por exemplo: Hallowed, Maiden" value="${esc(FILTRO_PL.q)}" autocomplete="off" enterkeyhint="search"></div>
             <button type="button" class="kf-btn kf-sec gf-pl-mais-filtros" data-pl-filtros aria-expanded="${FILTRO_PL.aberto}" aria-controls="pl-painel">${ICONE.filtro}Filtros${ativos ? ` <span class="gf-pl-n" aria-label="${plural(ativos, 'filtro ligado', 'filtros ligados')}">${ativos}</span>` : ''}</button></div>
           ${FILTRO_PL.aberto ? `<div class="gf-pl-painel" id="pl-painel" data-kf-exp="pl-painel">
             ${escolhaHTML('pl-banda', 'Banda', [['', `Todas (${bs.length})`], ...bs.map(([k, n, q]) => [k, `${n} (${q})`])], FILTRO_PL.banda)}
             ${escolhaHTML('pl-ordem', 'Ordem', ORDENS, ordem)}
-            <div class="gf-pl-sit">${segmento('pl-sit', 'Mostrar', [['', 'Todas'], ['quero', 'Quero', 'Quero tocar'], ['aprendendo', 'Aprendendo'], ['toco', 'Já toco']], FILTRO_PL.sit)}</div>
+            ${etiquetasHTML('pl-sit', 'Mostrar', [['', 'Todas'], ...SIT], FILTRO_PL.sit, contagem)}
           </div>` : ''}
         </div>
         ${vista && vis.length ? `<div class="gf-pl-conta"><p class="kf-ajuda" role="status">${esc(vista)}.</p>${filtrando ? limpar : ''}</div>` : ''}` : '';

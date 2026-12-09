@@ -31,7 +31,7 @@ const DADOS = (() => {
   }
   const antigo = d => d && (Array.isArray(d.praticas) || Array.isArray(d.treinos) || Array.isArray(d.ideias));
   /* playlist com os campos que as telas esperam: nome e textos como texto, músicas como lista de objetos */
-  const SITS = ['quero', 'aprendendo', 'toco'];
+  const SITS = ['quero', 'aprendendo', 'toco', 'nao'];
   const texto = (v, n) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, n);
   function limparLista(l, id) {
     const ms = Array.isArray(l.musicas) ? l.musicas : [];

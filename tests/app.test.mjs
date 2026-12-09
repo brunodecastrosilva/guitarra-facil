@@ -451,7 +451,7 @@ test('Playlists: nova playlist colando músicas, situação e anotação, links 
   await p.fill('#mu-nota', 'Riff limpo a 140 bpm');
   await p.click('#mu-salvar');
   await esperar(async () => !(await p.evaluate(() => KitFacil.dialogo.aberto())));
-  assert.match(await p.textContent('#lista-musicas'), /Aprendendo · Riff limpo a 140 bpm/);
+  assert.match(await p.textContent('#lista-musicas'), /AprendendoIron Maiden · Riff limpo a 140 bpm/);
   await p.click('[data-pl-filtros]');
   await p.click('[data-seg-pl-sit="aprendendo"]');
   assert.equal(await p.locator('#lista-musicas li').count(), 1);
@@ -736,11 +736,11 @@ test('playlist: busca, filtro por banda, ordem A–Z guardada no aparelho e Limp
   const escolher = (pg, sel, v) => pg.evaluate(([s, x]) => { const e = document.querySelector(s); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
   await ir(p, 'playlist/pl-384');
   await p.locator('#lista-musicas').waitFor();
-  const linhas = () => p.$$eval('#lista-musicas .gf-linha', ls => ls.map(l => [l.querySelector('.gf-num').textContent, l.querySelector('b').textContent, l.querySelector('small').textContent.split(' · ')[0]]));
+  const linhas = () => p.$$eval('#lista-musicas .gf-linha', ls => ls.map(l => [l.querySelector('.gf-num').textContent, l.querySelector('b').textContent, [...l.querySelector('small').childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').split(' · ')[0]]));
   assert.equal((await linhas()).length, 424);
   // busca sem acento nem maiúscula
   await p.fill('#pl-busca', 'MOTORHEAD');
-  await p.locator('.gf-pl-conta').waitFor();
+  await p.waitForFunction(() => document.querySelectorAll('#lista-musicas .gf-linha').length < 424);
   const mh = await linhas();
   assert.ok(mh.length > 0 && mh.every(l => l[2] === 'Motörhead'), 'a busca acha Motörhead sem o trema');
   assert.equal(await p.evaluate(() => document.activeElement.id), 'pl-busca', 'o foco fica no campo enquanto digita');
@@ -763,7 +763,7 @@ test('playlist: busca, filtro por banda, ordem A–Z guardada no aparelho e Limp
   const az = await linhas(), nomes = az.map(l => l[1]);
   assert.deepEqual(nomes, [...nomes].sort(new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true, ignorePunctuation: true }).compare));
   const l = await p.evaluate(() => DADOS.lista('pl-384'));
-  for (const [n, t] of az) assert.equal(l.musicas[+n - 1].titulo, t, 'o número continua o da posição na playlist');
+  az.forEach(([n], i) => assert.equal(+n, i + 1, 'o número é a posição na lista que aparece'));
   assert.equal(await p.evaluate(() => DADOS.aparelho().ordemPl), 'musica');
   assert.equal(l.musicas[0].titulo, '18 and Life', 'a ordem guardada da playlist não muda');
   // banda de A a Z, todas as bandas; ao sair e voltar, a ordem fica e os filtros limpam
@@ -792,7 +792,42 @@ test('playlist: busca, filtro por banda, ordem A–Z guardada no aparelho e Limp
   await p.click('[data-kf-dialogo="confirmar"] [data-kf-ok]');
   await p.waitForFunction(n => document.querySelectorAll('#lista-musicas [data-musica]').length === n - 1, antes);
   // segmentos com 44 px (Kit 0.9.3)
-  assert.equal(await p.$eval('.kf-seg button', b => Math.round(b.getBoundingClientRect().height)), 44);
+  assert.ok(await p.$$eval('.gf-chip', bs => bs.length === 5 && bs.every(b => b.getBoundingClientRect().height >= 44)), 'as 5 etiquetas do Mostrar têm 44 px');
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
+
+test('playlist: etiqueta colorida de situação em cada música, Não quero e quantidade por situação no Mostrar (0.14.0)', async () => {
+  const a = await abrir();
+  const p = a.page;
+  await ir(p, 'playlist/pl-384');
+  await p.locator('#lista-musicas').waitFor();
+  assert.equal(await p.$$eval('#lista-musicas .gf-et', e => e.length), 424, 'uma etiqueta por música');
+  // a ordem "Da playlist" saiu; a padrão é música de A a Z
+  await p.click('[data-pl-filtros]');
+  await p.locator('#pl-ordem').waitFor({ state: 'attached' });
+  assert.deepEqual(await p.$$eval('#pl-ordem option', o => o.map(x => x.value)), ['musica', 'banda', 'sit']);
+  assert.match(await p.textContent('.gf-pl-conta'), /em ordem de música, de A a Z/);
+  const n = sel => p.$eval(`.gf-chip[data-seg-pl-sit="${sel}"] .gf-chip-n`, e => e.textContent);
+  assert.equal(await n(''), '424'); assert.equal(await n('quero'), '424'); assert.equal(await n('nao'), '0');
+  // marcar uma música como Não quero
+  await p.click('#lista-musicas [data-musica]');
+  await p.locator('[data-kf-dialogo="musica"]').waitFor();
+  await p.click('[data-seg-mu-sit="nao"]');
+  assert.equal(await p.getAttribute('[data-seg-mu-sit="nao"]', 'aria-pressed'), 'true');
+  await p.click('#mu-salvar');
+  await p.waitForFunction(() => document.querySelector('.gf-chip[data-seg-pl-sit="nao"] .gf-chip-n')?.textContent === '1');
+  assert.equal(await n('quero'), '423');
+  assert.equal(await p.$eval('#lista-musicas .gf-et', e => [e.textContent, e.className].join('|')), 'Não quero|gf-et gf-et-nao');
+  // cores diferentes nas quatro etiquetas
+  const cores = await p.$$eval('.gf-chip.gf-et-quero, .gf-chip.gf-et-aprendendo, .gf-chip.gf-et-toco, .gf-chip.gf-et-nao', bs => bs.map(b => getComputedStyle(b).backgroundColor));
+  assert.equal(new Set(cores).size, 4);
+  // a quantidade segue a busca
+  await p.fill('#pl-busca', 'maiden');
+  await p.waitForFunction(() => +document.querySelector('.gf-chip[data-seg-pl-sit=""] .gf-chip-n').textContent < 424);
+  await p.click('.gf-chip[data-seg-pl-sit="nao"]');
+  await p.waitForTimeout(300);
+  assert.equal(await p.getAttribute('.gf-chip[data-seg-pl-sit="nao"]', 'aria-pressed'), 'true');
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });

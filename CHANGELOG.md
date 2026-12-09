@@ -3,6 +3,15 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.14.0 · 2026-12-08
+
+Pedido do Bruno: "Quero etiquetas de não quero, quero, aprendendo e já toco e cada etiqueta aparece na linha de cada música. Cada etiqueta com uma cor diferente. Em 'Mostrar' uma etiqueta com a quantidade de músicas naquele filtro. Tire a ordem 'Da playlist'".
+
+- **Situação nova, Não quero** (`nao` em `dados.js`, SITS).
+- **Etiquetas coloridas:** cada música mostra a situação numa etiqueta (Quero tocar azul, Aprendendo âmbar, Já toco verde, Não quero cinza), sempre com o nome escrito; contraste AA nos dois temas. A janela da música escolhe a situação pelas mesmas etiquetas.
+- **Mostrar com quantidade:** o filtro virou etiquetas da mesma cor, com 44 px, cada uma com quantas músicas tem; a conta segue a busca e a banda.
+- **Sem a ordem Da playlist:** a padrão é música de A a Z. O número da linha é a posição na lista que aparece. "Embaralhar a ordem" saiu das opções, porque mexia só na ordem que não aparece mais.
+
 ## 0.13.1 · 2026-12-08
 
 Kit Fácil 0.9.5: o Conta Fácil 1.14.13 e o Elétrica Fácil 5.17.0 publicaram, no mesmo dia, um Kit "0.9.4" diferente deste. A 0.9.5 junta os três e fica igual nos quatro apps. O que chega ao Guitarra: voltar do aparelho com uma janela aberta fecha só a janela (antes, a janela fechava junto com a troca de tela); textos da avaliação, do Apagar tudo e do Presente sem "opcional" nem "se quiser"; botões de mais e menos com 44 px abaixo de 360 px; campo de dinheiro que respeita a seleção.
