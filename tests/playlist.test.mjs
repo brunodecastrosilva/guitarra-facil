@@ -69,7 +69,8 @@ test('música: colar, links do YouTube Music e do Songsterr, situação, afinaç
   await escolher(p, '#mu-afin', 'drop-b');
   await p.fill('#mu-nota', 'Riff limpo a 140 bpm');
   await p.click('#mu-salvar');
-  await p.locator('#lista-musicas small', { hasText: 'Banda Teste · Drop B · Riff limpo a 140 bpm' }).waitFor();
+  await p.locator('#lista-musicas small', { hasText: 'Banda Teste · Riff limpo a 140 bpm' }).waitFor();
+  assert.equal((await p.locator('#lista-musicas .gf-et-afin').first().textContent()).trim(), 'Drop B', 'afinação em etiqueta (0.17.0)');
   // a afinação entra na busca
   await p.fill('#pl-busca', 'drop b');
   await p.waitForFunction(() => document.querySelectorAll('#lista-musicas .gf-linha').length === 1);

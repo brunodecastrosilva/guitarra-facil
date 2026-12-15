@@ -1,8 +1,8 @@
-/* Guitarra Fácil · moldura: abertura, navegação, Ajustes, guia e dados no aparelho. Cada teste confere um artigo do Código ou das Regras do app. */
+/* Guitarra Fácil · moldura: abertura, navegação, guia e dados no aparelho. Cada teste confere um artigo do Código ou das Regras do app. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { abrir, ir, esperar, ambiente, versaoPacote, aparelho, semRolagemLateral, conferirTopo, conferirNavAjustes, abrirAjustesPelaNav, guiasAjustes, GUIAS_COMUNS, PRINCIPAIS, LARGURAS, RAIZ } from './apoio.mjs';
+import { abrir, ir, esperar, ambiente, versaoPacote, aparelho, semRolagemLateral, conferirTopo, PRINCIPAIS, LARGURAS, RAIZ } from './apoio.mjs';
 
 test('abre sem erros em celular, tablet e computador, sem rolagem lateral, com a moldura do Código', async () => {
   for (const [viewport, nome] of LARGURAS) {
@@ -10,7 +10,7 @@ test('abre sem erros em celular, tablet e computador, sem rolagem lateral, com a
     const p = a.page;
     await p.locator('#tela .kf-titulo').waitFor();
     assert.equal(await p.getAttribute('html', 'lang'), 'pt-BR');
-    for (const [r] of [...PRINCIPAIS, ['ajustes'], ['sessao'], ['tec/palhetada'], ['treino/0030']]) {
+    for (const [r] of [...PRINCIPAIS, ['sessao'], ['tec/palhetada'], ['treino/0030']]) {
       await ir(p, r); await p.waitForTimeout(150);
       assert.ok(await semRolagemLateral(p), `rolagem lateral em ${r} no ${nome}`);
     }
@@ -19,8 +19,7 @@ test('abre sem erros em celular, tablet e computador, sem rolagem lateral, com a
     assert.deepEqual(topo.erros, [], `área superior no ${nome}`);
     const navs = await p.evaluate(() => ['.kf-nav', '.kf-trilho'].filter(q => document.querySelector(q).getClientRects().length));
     assert.deepEqual(navs, [viewport.width >= 1024 ? '.kf-trilho' : '.kf-nav'], `navegação no ${nome}`);
-    const nav = await conferirNavAjustes(p);
-    assert.deepEqual(nav.erros, [], `Ajustes na navegação no ${nome}`);
+    assert.equal(await p.locator('[data-kf-ir="mais"]:visible, [data-kf-ir="ajustes"]:visible').count(), 0, `sem Mais nem Ajustes na navegação no ${nome}`);
     assert.deepEqual(a.erros, [], `erros no ${nome}`);
     await a.fechar();
   }
@@ -41,17 +40,14 @@ test('zoom liberado, tema escuro de fábrica e as fontes da família', async () 
   await a.fechar();
 });
 
-test('barra de baixo: Playlist, Escalas, o Aquecer no centro, Técnica e Mais (Regras, Art. 5º); o Mais tem só os Ajustes (0.16.0); endereços antigos levam ao lugar novo', async () => {
+test('barra de baixo: Playlist, Escalas, o Aquecer no centro, Técnica, sem Mais nem Ajustes (0.17.0); endereços antigos levam ao lugar novo', async () => {
   const a = await abrir();
   const p = a.page;
   const visiveis = await p.locator('.kf-nav .kf-nav-it').evaluateAll(bs => bs.filter(b => b.getClientRects().length).map(b => b.textContent.trim()));
-  assert.deepEqual(visiveis, ['Playlist', 'Escalas', 'Aquecer', 'Técnica', 'Mais']);
+  assert.deepEqual(visiveis, ['Playlist', 'Escalas', 'Aquecer', 'Técnica']);
   assert.equal(await p.getAttribute('#kf-nav-tocar', 'aria-label'), 'Aquecer agora: começar o aquecimento de hoje');
   assert.equal((await p.textContent('#tela .kf-titulo')).trim(), 'Playlist', 'o app abre na playlist');
-  await p.click('#kf-nav-mais');
-  await p.locator('#tela .kf-titulo', { hasText: 'Mais' }).waitFor();
-  assert.deepEqual(await p.locator('#tela .kf-mais-lin b').allTextContents(), ['Ajustes']);
-  for (const [velho, novo] of [['inicio', 'tecnica'], ['explorar', 'escalas'], ['livre', 'escalas'], ['treinos', 'tecnica'], ['ideia/x', 'tecnica'], ['progresso', 'tecnica'], ['afinador', 'playlists'], ['metronomo', 'playlists'], ['playlist/pl-384', 'playlists']]) {
+  for (const [velho, novo] of [['inicio', 'tecnica'], ['explorar', 'escalas'], ['livre', 'escalas'], ['treinos', 'tecnica'], ['ideia/x', 'tecnica'], ['progresso', 'tecnica'], ['afinador', 'playlists'], ['metronomo', 'playlists'], ['playlist/pl-384', 'playlists'], ['mais', 'playlists']]) {
     await ir(p, velho);
     assert.ok(await esperar(() => p.evaluate(n => location.hash === '#/' + n, novo)), `${velho} → ${novo}`);
   }
@@ -61,27 +57,6 @@ test('barra de baixo: Playlist, Escalas, o Aquecer no centro, Técnica e Mais (R
     assert.ok(((await p.textContent('#tela .kf-cab-sub')) || '').trim().length > 10, `linha de apoio em ${r}`);
     assert.ok(await p.locator('#tela .kf-btn.kf-pri:visible').count() <= 1, `um só botão principal em ${r}`);
   }
-  assert.deepEqual(a.erros, []);
-  await a.fechar();
-});
-
-test('Ajustes: as oito guias comuns na ordem do Código e a guia própria Prática', async () => {
-  const a = await abrir();
-  const p = a.page;
-  await abrirAjustesPelaNav(p);
-  await p.locator('.kf-aj-h').waitFor();
-  const g = await guiasAjustes(p);
-  assert.deepEqual(g.comuns, GUIAS_COMUNS);
-  assert.deepEqual(g.produto, ['Prática']);
-  await p.click('.kf-aj-lista [data-kf-aj-ir="pratica"]');
-  await p.locator('[data-seg-pr-mao="canhoto"]').click();
-  assert.equal(await p.evaluate(() => DADOS.perfil().mao), 'canhoto');
-  // Restaurar padrões de fábrica é a última opção de Privacidade e segurança (Art. 63)
-  await p.goBack(); await p.waitForTimeout(200);
-  if (!(await p.locator('.kf-aj-lista [data-kf-aj-ir="privacidade"]:visible').count())) await abrirAjustesPelaNav(p);
-  await p.click('.kf-aj-lista [data-kf-aj-ir="privacidade"]');
-  const ultimo = await p.locator('#kf-aj-privacidade .kf-btn').last().textContent();
-  assert.match(ultimo, /padrões de fábrica/i);
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });
@@ -112,11 +87,7 @@ test('abertura: sem tela de primeiro uso; a apresentação abre com "Fazer o gui
 test('guia em dois níveis: Simplificado só destaca; Completo faz as ações sem salvar nada (Arts. 77 e 78)', async () => {
   const a = await abrir();
   const p = a.page;
-  await abrirAjustesPelaNav(p);
-  await p.click('.kf-aj-lista [data-kf-aj-ir="preferencias"]');
-  const niveis = await p.locator('#kf-aj-preferencias .kf-guia-linha b').allTextContents();
-  assert.deepEqual(niveis, ['Simplificado', 'Completo']);
-  await p.click('#kf-aj-preferencias [data-kf="guia-1"]');
+  await p.evaluate(() => KitFacil.guia.iniciar(1));
   await p.locator('.kf-guia-cartao h3').waitFor();
   const total = await p.evaluate(() => KitFacil.guia.passos(1).length);
   for (let i = 0; i < total; i++) {

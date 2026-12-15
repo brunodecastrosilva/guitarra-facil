@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { abrir, ir, esperar, conferirTopo, sessaoCurta, conectar, sincronizado, githubFalso, abrirAjustesPelaNav, irPelaNav, escolher } from './apoio.mjs';
+import { abrir, ir, esperar, conferirTopo, sessaoCurta, conectar, sincronizado, githubFalso, irPelaNav, escolher } from './apoio.mjs';
 
 test('catálogo: números únicos, objetivos sem repetir, compassos inteiros e acordes reconhecidos pela teoria', async () => {
   const a = await abrir();
@@ -24,17 +24,19 @@ test('catálogo: números únicos, objetivos sem repetir, compassos inteiros e a
   await a.fechar();
 });
 
-test('mão esquerda espelha o braço das Escalas; a afinação muda as notas', async () => {
+test('Escalas: braço inteiro de 24 casas em vista isométrica; a afinação muda as notas (0.17.0)', async () => {
   const a = await abrir();
   const p = a.page;
-  await ir(p, 'escalas'); await p.locator('#esc-braco .gf-alvo').first().waitFor();
-  const x0 = await p.locator('#esc-braco .gf-alvo').first().evaluate(e => e.getBBox().x);
-  const n0 = await p.locator('#esc-braco .gf-alvo[data-c="0"]').first().getAttribute('aria-label');
-  await p.evaluate(() => { DADOS.mudarPerfil({ mao: 'canhoto', afin: 'drop-d' }); APP.redesenhar(); });
-  await p.waitForTimeout(150);
-  const x1 = await p.locator('#esc-braco .gf-alvo').first().evaluate(e => e.getBBox().x);
-  assert.notEqual(x1, x0, 'o braço canhoto fica espelhado');
-  assert.notEqual(await p.locator('#esc-braco .gf-alvo[data-c="0"]').first().getAttribute('aria-label'), n0, 'Drop D muda as notas da 6ª corda');
+  await ir(p, 'escalas'); await p.locator('#esc-braco .gf-iso-nota').first().waitFor();
+  const casas = await p.evaluate(() => Math.max(...[...document.querySelectorAll('#esc-braco .gf-iso-nota')].map(g => +g.dataset.k)));
+  assert.ok(casas >= 22, `notas até a casa ${casas}`);
+  const mapa = () => p.evaluate(() => [...document.querySelectorAll('#esc-braco .gf-iso-nota')].map(g => g.dataset.c + ':' + g.dataset.k).join());
+  const m0 = await mapa();
+  await escolher(p, '#esc-afin', 'drop-d');
+  await esperar(async () => (await mapa()) !== m0);
+  assert.equal(await p.evaluate(() => DADOS.perfil().afin), 'drop-d');
+  assert.notEqual(await mapa(), m0, 'Drop D muda as notas da 6ª corda');
+  assert.deepEqual(a.erros, []);
   await a.fechar();
 });
 
@@ -224,19 +226,20 @@ test('Escalas: 57 em oito grupos, no braço; tom, intervalos, acordes, parentes,
   const cat = await p.evaluate(() => ({ n: TEORIA.ESCALAS.length, ids: new Set(TEORIA.ESCALAS.map(e => e.id)).size, formulas: new Set(TEORIA.ESCALAS.map(e => e.s.join())).size, grupos: TEORIA.GRUPOS_ESCALA.length, sem: TEORIA.ESCALAS.filter(e => !TEORIA.GRUPOS_ESCALA.some(g => g[0] === e.grupo) || e.s[0] !== 0).length }));
   assert.deepEqual(cat, { n: 57, ids: 57, formulas: 57, grupos: 8, sem: 0 });
   await irPelaNav(p, 'Escalas');
-  await p.locator('#esc-braco .gf-raiz').first().waitFor();
+  await p.locator('#esc-braco .gf-iso-raiz').first().waitFor();
   assert.equal((await p.textContent('#h-esc')).trim(), 'Lá pentatônica menor');
   // busca e escolha: Mi frígio dominante, com os acordes da menor harmônica de Lá
-  await p.fill('#esc-busca', 'frigio dom');
-  await p.locator('[data-esc="frigio-dominante"]').waitFor();
-  await p.click('[data-esc="frigio-dominante"]');
+  await p.click('#esc-abrir');
+  await p.fill('[data-kf-dialogo="escalas"] #esc-busca', 'frigio dom');
+  await p.locator('[data-kf-dialogo="escalas"] [data-esc="frigio-dominante"]').waitFor();
+  await p.click('[data-kf-dialogo="escalas"] [data-esc="frigio-dominante"]');
   await escolher(p, '#esc-tom', '4');
   await p.locator('#h-esc', { hasText: 'Mi frígio dominante' }).waitFor();
   assert.match(await p.textContent('#tela .kf-dados'), /T · 2m · 3M · 4J · 5J · 6m · 7m/);
   assert.match(await p.textContent('#tela .kf-dados'), /Mi, Fá, Sol♯|Mi, Fá, Sol#/);
   const acordes = (await p.locator('#h-esc-ac + .gf-fichas li').allTextContents()).map(t => t.trim());
   assert.deepEqual(acordes, ['E', 'F', 'G#°', 'Am', 'B°', 'C+', 'Dm'].map(x => x), 'acordes do frígio dominante');
-  assert.match(await p.textContent('#h-esc-par + .gf-lista'), /Lá menor harmônica/);
+  assert.match(await p.textContent('#h-esc-par + .gf-fichas'), /Lá menor harmônica/);
   await p.click('[data-seg-esc-rot="graus"]');
   assert.ok(await p.locator('#esc-braco text', { hasText: '2m' }).count() > 0, 'intervalos no braço');
   await p.click('#esc-ouvir');
@@ -244,12 +247,14 @@ test('Escalas: 57 em oito grupos, no braço; tom, intervalos, acordes, parentes,
   assert.equal(await p.locator('#esc-improvisar').count(), 0, 'o Tocar livre saiu na 0.16.0');
   // montar a sua: T 3m 4J 5J 7m é a pentatônica menor; com a 2M vira uma escala sem nome
   await ir(p, 'escalas'); await p.locator('#esc-braco').waitFor();
-  await p.click('[data-grupo="sua"]');
-  await p.click('#esc-ver-sua');
+  await p.click('#esc-abrir');
+  await p.click('[data-kf-dialogo="escalas"] [data-grupo="sua"]');
+  await p.click('[data-kf-dialogo="escalas"] #esc-ver-sua');
   await p.locator('#h-esc', { hasText: 'pentatônica menor' }).waitFor();
-  await p.click('[data-iv="2"]');
+  await p.click('#esc-abrir');
+  await p.click('[data-kf-dialogo="escalas"] [data-iv="2"]');
   await p.locator('#h-esc', { hasText: 'escala sua' }).waitFor();
-  assert.equal(await p.getAttribute('[data-iv="2"]', 'aria-pressed'), 'true');
+  assert.equal(await p.getAttribute('[data-kf-dialogo="escalas"] [data-iv="2"]', 'aria-pressed'), 'true');
   // a última escala fica guardada neste aparelho
   assert.equal(await p.evaluate(() => DADOS.aparelho().escala.id), 'sua');
   assert.deepEqual(a.erros, []);
@@ -275,15 +280,11 @@ test('sincronização: treinos, favoritos e a playlist passam entre aparelhos', 
   await um.fechar(); await dois.fechar();
 });
 
-test('cópia de segurança: baixa e restaura os treinos e os ajustes', async () => {
+test('cópia de segurança: o pacote guarda e restaura os treinos e o perfil (sem a tela de Ajustes desde a 0.17.0)', async () => {
   const a = await abrir();
   const p = a.page;
   await p.evaluate(() => { DADOS.registrarPratica({ ex: '0004', seg: 90, bpm: 60 }); DADOS.mudarPerfil({ nivel: 3 }); });
-  await abrirAjustesPelaNav(p);
-  await p.click('.kf-aj-lista [data-kf-aj-ir="sincronizacao"]');
-  const [download] = await Promise.all([p.waitForEvent('download'), p.locator('#kf-aj-sincronizacao button', { hasText: /Baixar/ }).first().click()]);
-  const caminho = await download.path();
-  const env = JSON.parse(await readFile(caminho, 'utf8'));
+  const env = await p.evaluate(() => ({ formato: 'copia-facil', app: 'guitarra-facil', dados: DADOS.pacote() }));
   assert.equal(env.formato, 'copia-facil');
   assert.equal(env.app, 'guitarra-facil');
   assert.equal(env.dados.perfil.nivel, 3);

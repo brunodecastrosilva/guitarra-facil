@@ -6,7 +6,7 @@ Display. Ideia visual (0.7.0): o palco, um fundo escuro igual nos dois temas ond
 painel das ferramentas, com a nota que soa acesa em vermelho. Cor de começar: a da válvula acesa, `#FF9A3C` com texto
 `#1E1206`. O Aquecer, no centro da barra de baixo, começa o aquecimento de hoje com um toque.
 
-**Fase de testes** · versão 0.16.0 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
+**Fase de testes** · versão 0.17.0 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
 
 O app faz parte do Projeto Fácil. O [Código do Projeto Fácil](comum/CODIGO.md) e os [Anexos](comum/ANEXOS.md) têm
 precedência sobre este README.
@@ -16,11 +16,9 @@ precedência sobre este README.
 | Navegação | Tela | Para quê |
 |---|---|---|
 | Barra de baixo | Playlist | todas as músicas da pessoa numa playlist só (o app abre aqui), com busca, filtros, ordem, situação, afinação e anotação; cada música abre Ouvir (YouTube Music) e Tablatura (Songsterr); Colar músicas e Renomear |
-| Barra de baixo | Escalas | 57 escalas em oito grupos, em 12 tons, no braço inteiro; fórmula, notas, acordes, parentes, Ouvir, busca e Montar a sua |
+| Barra de baixo | Escalas | braço inteiro de 24 casas em vista isométrica, tudo à vista sem rolar no computador; escala, tom, afinação e Mostrar numa barra; fórmula, notas, som, acordes e parentes; as 57 escalas, a busca e Montar a sua numa janela |
 | Barra de baixo, no centro | Aquecer | começa o aquecimento de hoje de qualquer tela (no computador, "Aquecer agora" no alto do trilho) |
 | Barra de baixo | Técnica | o aquecimento de hoje e as técnicas, cada uma com o recorde limpo |
-| Barra de baixo | Mais | só os Ajustes (desde a 0.16.0) |
-| Mais | Ajustes | as oito guias comuns e a guia própria Prática |
 | Interna | Técnica (uma) | recorde, evolução das últimas 8 semanas e os exercícios por nível |
 | Interna | Treino | o palco (tablatura que corre, braço em pista, andamento), as Partes (cada parte desenhada, com ouvir) e o fim na própria tela (saiu limpo?, subir 5 bpm, Próximo) |
 | Interna | Aquecimento de hoje | o preparo e os treinos, editáveis, o tempo disponível (5 a 20 min) e o Começar no pé |
@@ -78,7 +76,7 @@ Não há etapa de build: HTML, CSS e JavaScript clássicos, carregados em ordem 
 | `telas.js` | Início (o treino de agora), Treinos, Progresso, a sessão de hoje e as peças comuns |
 | `treino.js`, `explorar.js`, `estudio.js`, `ferramentas.js` | palco do treino e sessão, Explorar, ideias, e Afinador, Metrônomo e Tocar livre |
 | `guia.js` | guia em dois níveis |
-| `app.js` | rotas (e os endereços antigos), navegação do Kit com o Tocar no centro, a tela Mais, Ajustes e ligação com o Kit |
+| `app.js` | rotas (e os endereços antigos), navegação do Kit com o Tocar no centro, sem Mais nem Ajustes desde a 0.17.0, e ligação com o Kit |
 | `comum/` | Kit Fácil (versão em `comum/LEIAME.md`), igual nos quatro apps |
 | `tests/` | testes do app |
 

@@ -1,15 +1,16 @@
 /* Guitarra Fácil · Escalas (Regras do app, Art. 8º-A): as 57 escalas de TEORIA.ESCALAS, em oito grupos, em qualquer
-   tom e no braço inteiro, por nomes ou por intervalos. Cada escala mostra a fórmula, as notas, o som, os acordes (nas
-   de sete notas) e as parentes (mesmas notas a partir de outra tônica, ou uma nota diferente). Ouvir toca a escala
-   subindo e descendo; Improvisar leva a escala para o Tocar livre, com a bateria. A que não estiver no catálogo, a
-   pessoa monta marcando os intervalos, e o app diz o nome quando ela existe. A última escala vista fica neste aparelho. */
+   tom. Desde a 0.17.0 (pedido do Bruno: "todas as informações visíveis sem precisar rolar a tela" e "o braço da
+   guitarra completo com 24 casas e em vista isométrica"), a tela cabe inteira: a barra de escolhas (escala, tom,
+   afinação, notas ou intervalos e Ouvir), o braço inteiro, da corda solta à casa 24, desenhado em
+   perspectiva paralela, e embaixo a fórmula, as notas, o som, os acordes e as parentes. A lista das 57 escalas, com a
+   busca e o Montar a sua, abre numa janela. A última escala vista fica neste aparelho. */
 'use strict';
 
 const ESCALAS_TELA = (() => {
   const guardada = (DADOS.aparelho().escala) || {};
   const E = { id: TEORIA.ESCALAS.some(e => e.id === guardada.id) || guardada.id === 'sua' ? guardada.id : 'penta-menor', raiz: Number.isInteger(guardada.raiz) ? guardada.raiz : 9,
-    rotulo: 'nomes', regiao: 0, busca: '', aberto: null, sua: Array.isArray(guardada.sua) ? guardada.sua : [0, 3, 5, 7, 10] };
-  const REGIOES = [[0, 12, 'Casas 0 a 12'], [12, 22, 'Casas 12 a 22']];
+    rotulo: 'nomes', busca: '', aberto: null, sua: Array.isArray(guardada.sua) ? guardada.sua : [0, 3, 5, 7, 10] };
+  const CASAS = 24;
   const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   /* a escala da vez: do catálogo, ou a montada pela pessoa (com o nome do catálogo, se existir) */
@@ -25,8 +26,8 @@ const ESCALAS_TELA = (() => {
   function guardar() { DADOS.mudarAparelho({ escala: { id: E.id, raiz: E.raiz, sua: E.sua } }); }
 
   function notasDoBraco(es) {
-    const [de, ate] = REGIOES[E.regiao], af = afin();
-    return TEORIA.posicoes(es.s.map(x => E.raiz + x), { de, ate, afin: af }).map(([c, k]) => {
+    const af = afin();
+    return TEORIA.posicoes(es.s.map(x => E.raiz + x), { de: 0, ate: CASAS, afin: af }).map(([c, k]) => {
       const iv = TEORIA.mod(TEORIA.pcDe(c, k, af) - E.raiz);
       return { c, k, rot: E.rotulo === 'graus' ? TEORIA.intervalo(iv).sigla : nomeNota(TEORIA.pcDe(c, k, af), es), tipo: iv === 0 ? 'raiz' : 'nota' };
     });
@@ -43,25 +44,59 @@ const ESCALAS_TELA = (() => {
     return [...ida, ...volta];
   }
 
+  /* braço inteiro em perspectiva paralela (vista isométrica): a madeira é um plano visto de cima e de frente, com a
+     espessura à mostra na borda da 6ª corda; o braço sobe um pouco para a direita. Os trastes seguem a régua de uma
+     guitarra de verdade, meio a meio com casas iguais, para a casa 24 ainda caber uma nota. As notas ficam de frente
+     para quem olha, para a leitura não entortar. Tocar numa nota toca o som; o Ouvir dá o mesmo pelo teclado. */
+  function bracoIso(notas, rotulo) {
+    const L = 900, NUT = 58, SX = 9, SY = 30, SL = .1, T = 14, M = 16;
+    const real = n => (1 - Math.pow(2, -n / 12)) / .75;
+    const traste = n => NUT + L * (.5 * n / CASAS + .5 * real(n));
+    const meio = k => k === 0 ? NUT - 26 : (traste(k - 1) + traste(k)) / 2;
+    const xMax = traste(CASAS) + 12, alto = 5.6 * SY + xMax * SL;
+    const P = (x, d, z = 0) => [M + x + d * SX, M + alto - d * SY - x * SL + z];
+    const pt = ([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`;
+    const W = M * 2 + xMax + 5.6 * SX, H = M + alto + T + 30;
+    const d0 = -.6, d1 = 5.6, x0 = NUT - 6;
+    let v = `<svg class="gf-iso" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${esc(rotulo)}">`;
+    // espessura (borda da 6ª corda) e o tampo da madeira
+    v += `<polygon class="gf-iso-lado" points="${[P(x0, d0), P(xMax, d0), P(xMax, d0, T), P(x0, d0, T)].map(pt).join(' ')}"/>`;
+    v += `<polygon class="gf-iso-tampo" points="${[P(x0, d0), P(xMax, d0), P(xMax, d1), P(x0, d1)].map(pt).join(' ')}"/>`;
+    // marcas: uma no meio; duas na 12 e na 24
+    for (const k of [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]) for (const d of k % 12 ? [2.5] : [1.5, 3.5]) {
+      const [x, y] = P(meio(k), d); v += `<ellipse class="gf-iso-marca" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5" ry="3.6"/>`;
+    }
+    // trastes (com a ponta na espessura) e a pestana
+    for (let k = 1; k <= CASAS; k++) { const x = traste(k);
+      v += `<line class="gf-iso-traste" x1="${P(x, d0)[0].toFixed(1)}" y1="${P(x, d0)[1].toFixed(1)}" x2="${P(x, d1)[0].toFixed(1)}" y2="${P(x, d1)[1].toFixed(1)}"/><line class="gf-iso-traste-l" x1="${P(x, d0)[0].toFixed(1)}" y1="${P(x, d0)[1].toFixed(1)}" x2="${P(x, d0, T)[0].toFixed(1)}" y2="${P(x, d0, T)[1].toFixed(1)}"/>`; }
+    v += `<line class="gf-iso-pestana" x1="${P(NUT, d0)[0].toFixed(1)}" y1="${P(NUT, d0)[1].toFixed(1)}" x2="${P(NUT, d1)[0].toFixed(1)}" y2="${P(NUT, d1)[1].toFixed(1)}"/>`;
+    // cordas: a 6ª (mais grossa) perto de quem olha
+    for (let c = 0; c < 6; c++) { const a = P(NUT - 46, c), b = P(xMax, c);
+      v += `<line class="gf-iso-corda" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke-width="${(2.4 - c * .32).toFixed(2)}"/>`; }
+    // números das casas, embaixo da espessura
+    for (const k of [0, 3, 5, 7, 9, 12, 15, 17, 19, 21, 24]) { const [x, y] = P(meio(k), d0, T + 15);
+      v += `<text class="gf-iso-n" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${k === 0 ? 'solta' : k}</text>`; }
+    // notas
+    notas.forEach(n => { const [x, y] = P(meio(n.k), n.c);
+      v += `<g class="gf-iso-nota${n.tipo === 'raiz' ? ' gf-iso-raiz' : ''}" data-c="${n.c}" data-k="${n.k}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12.5"/><text x="${x.toFixed(1)}" y="${(y + 3.8).toFixed(1)}">${esc(n.rot)}</text></g>`; });
+    return v + '</svg>';
+  }
+
   function acordesHTML(es) {
-    if (es.id === 'sua') return '';
-    const ac = TEORIA.acordesDaEscala(E.raiz, es.id);
-    if (!ac.length) return '';
-    return `<section class="gf-pilha" aria-labelledby="h-esc-ac"><h2 class="gf-h" id="h-esc-ac">Acordes da escala</h2>
-      <ul class="gf-fichas">${ac.map(a => {
-        if (!a.tipo) return `<li><span class="gf-ficha gf-ficha-x">${esc(nomeNota(a.raiz, es))}?</span></li>`;
-        const cifra = TEORIA.nome(a.raiz, { cifra: true, bemol: bemolDe(es) }) + TEORIA.tipoAcorde(a.tipo).suf, f = FORMAS.melhor(a.raiz, a.tipo);
-        return `<li>${f ? `<button type="button" class="gf-ficha" data-acorde="${f.id}" aria-label="${esc(cifra)}: ver o acorde">${esc(cifra)}</button>` : `<span class="gf-ficha">${esc(cifra)}</span>`}</li>`;
-      }).join('')}</ul>
-      <p class="gf-apoio">Um acorde sobre cada nota da escala. Toque num acorde para ver como tocar.</p></section>`;
+    const ac = es.id === 'sua' ? [] : TEORIA.acordesDaEscala(E.raiz, es.id);
+    const corpo = ac.length ? `<ul class="gf-fichas gf-fichas-p">${ac.map(a => {
+      if (!a.tipo) return `<li><span class="gf-ficha gf-ficha-x">${esc(nomeNota(a.raiz, es))}?</span></li>`;
+      const cifra = TEORIA.nome(a.raiz, { cifra: true, bemol: bemolDe(es) }) + TEORIA.tipoAcorde(a.tipo).suf, f = FORMAS.melhor(a.raiz, a.tipo);
+      return `<li>${f ? `<button type="button" class="gf-ficha" data-acorde="${f.id}" aria-label="${esc(cifra)}: ver o acorde">${esc(cifra)}</button>` : `<span class="gf-ficha">${esc(cifra)}</span>`}</li>`;
+    }).join('')}</ul>` : '<p class="gf-apoio">Só as escalas de sete notas têm um acorde sobre cada nota.</p>';
+    return `<section class="gf-esc-bloco" aria-labelledby="h-esc-ac"><h2 class="gf-h" id="h-esc-ac">Acordes</h2>${corpo}</section>`;
   }
   function parentesHTML(es) {
-    if (es.id === 'sua') return '';
-    const ps = TEORIA.parentes(E.raiz, es.id);
-    if (!ps.length) return '';
-    const linha = p => { const o = TEORIA.escala(p.id), nome = `${nomeNota(p.raiz, o)} ${o.nome.charAt(0).toLowerCase() + o.nome.slice(1)}`;
-      return `<li><button type="button" class="gf-linha" data-esc="${p.id}" data-esc-raiz="${p.raiz}"><span class="gf-linha-tx"><b>${esc(nome)}</b><small>${p.tipo === 'mesmas' ? 'As mesmas notas, a partir de outra tônica' : 'Muda uma nota só'}</small></span>${ICONE.seta}</button></li>`; };
-    return `<section class="gf-pilha" aria-labelledby="h-esc-par"><h2 class="gf-h" id="h-esc-par">Parentes</h2><ul class="gf-lista">${ps.slice(0, 8).map(linha).join('')}</ul></section>`;
+    const ps = es.id === 'sua' ? [] : TEORIA.parentes(E.raiz, es.id).slice(0, 6);
+    const corpo = ps.length ? `<ul class="gf-fichas gf-fichas-p">${ps.map(p => { const o = TEORIA.escala(p.id), nome = `${nomeNota(p.raiz, o)} ${o.nome.charAt(0).toLowerCase() + o.nome.slice(1)}`;
+      return `<li><button type="button" class="gf-ficha gf-ficha-t" data-esc="${p.id}" data-esc-raiz="${p.raiz}" title="${p.tipo === 'mesmas' ? 'As mesmas notas, a partir de outra tônica' : 'Muda uma nota só'}">${esc(nome)}${p.tipo === 'mesmas' ? '' : ' <small>1 nota</small>'}</button></li>`; }).join('')}</ul>`
+      : '<p class="gf-apoio">Nenhuma parente no catálogo.</p>';
+    return `<section class="gf-esc-bloco" aria-labelledby="h-esc-par"><h2 class="gf-h" id="h-esc-par">Parentes</h2>${corpo}</section>`;
   }
   function catalogoHTML(es) {
     const q = semAcento(E.busca).trim();
@@ -79,9 +114,9 @@ const ESCALAS_TELA = (() => {
       }).join('') + `<div class="gf-grupo"><button type="button" class="gf-grupo-cab" data-grupo="sua" aria-expanded="${aberto === 'sua'}"${aberto === 'sua' ? ' aria-controls="gr-sua"' : ''}><span>Montar a sua</span><small>+</small>${ICONE.seta}</button>
         ${aberto === 'sua' ? montarHTML() : ''}</div>`;
     }
-    return `<section class="gf-pilha" aria-labelledby="h-esc-cat"><h2 class="gf-h" id="h-esc-cat">Todas as escalas</h2>
+    return `<div class="gf-pilha" id="esc-catalogo">
       <div class="gf-campo"><label class="kf-rotulo" for="esc-busca">Buscar escala</label><input id="esc-busca" class="kf-entrada" type="search" placeholder="Por exemplo: frígio, húngara, blues" value="${esc(E.busca)}" autocomplete="off"></div>
-      ${corpo}</section>`;
+      <div id="esc-cat-corpo" class="gf-pilha">${corpo}</div></div>`;
   }
   function montarHTML() {
     const s = new Set([0, ...E.sua]);
@@ -90,53 +125,51 @@ const ESCALAS_TELA = (() => {
       <button type="button" class="kf-btn kf-sec" id="esc-ver-sua">${E.id === 'sua' ? 'A sua escala está no braço' : 'Ver a sua escala no braço'}</button></div>`;
   }
 
+  /* a lista das 57 e o Montar a sua, numa janela; escolher fecha a janela e mostra a escala no braço */
+  function abrirCatalogo(sua) {
+    if (sua) { E.aberto = 'sua'; E.busca = ''; }
+    KitFacil.dialogo.abrir({ titulo: 'Escolha a escala', sub: `${TEORIA.ESCALAS.length} escalas em oito grupos, ou monte a sua no fim da lista`, nome: 'escalas',
+      corpo: catalogoHTML(atual()), aoMontar: ligarCatalogo });
+  }
+  function ligarCatalogo(d) {
+    const refazer = foco => { const es = atual(); $('#esc-catalogo', d).outerHTML = catalogoHTML(es); ligarCatalogo(d); if (foco) { const f = $(foco, d); if (f) f.focus(); } };
+    d.querySelectorAll('[data-esc]').forEach(b => b.onclick = () => { E.id = b.dataset.esc; E.aberto = null; E.busca = ''; guardar(); KitFacil.dialogo.fechar(true); APP.redesenhar(); });
+    d.querySelectorAll('[data-grupo]').forEach(b => b.onclick = () => { const g = b.dataset.grupo, aberto = E.aberto ?? (atual().sua ? 'sua' : atual().grupo); E.aberto = aberto === g ? '' : g; refazer(`[data-grupo="${g}"]`); });
+    const busca = $('#esc-busca', d);
+    if (busca) { let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { E.busca = busca.value; const pos = busca.selectionStart; refazer('#esc-busca'); const b2 = $('#esc-busca', d); if (b2) b2.setSelectionRange(pos, pos); }, 250); }; }
+    d.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => { const s = +b.dataset.iv; E.sua = E.sua.includes(s) ? E.sua.filter(x => x !== s) : [...E.sua, s]; if (E.id === 'sua') { guardar(); APP.redesenhar(); } refazer(`[data-iv="${s}"]`); });
+    const vs = $('#esc-ver-sua', d); if (vs) vs.onclick = () => { E.id = 'sua'; E.aberto = 'sua'; guardar(); KitFacil.dialogo.fechar(true); APP.redesenhar(); };
+  }
+
   const tela = {
     titulo: 'Escalas', principal: true,
-    sub: `${TEORIA.ESCALAS.length} escalas em 12 tons, no braço inteiro. A que não estiver aqui, você monta.`,
+    sub: `${TEORIA.ESCALAS.length} escalas em 12 tons, no braço inteiro. Toque no nome da escala para trocar ou montar a sua.`,
     html() {
-      const es = atual(), [de, ate, nomeR] = REGIOES[E.regiao];
-      const notas = es.s.map(x => nomeNota(E.raiz + x, es));
-      return `<section class="gf-cena gf-esc" aria-labelledby="h-esc">
-          <div class="gf-esc-cab"><h2 class="gf-h" id="h-esc">${esc(titulo(es))}</h2><p class="gf-apoio">${esc(grupoDe(es))}</p></div>
-          <figure class="gf-figura" id="esc-braco">${DESENHO.braco({ de, ate, notas: notasDoBraco(es), canhoto: canhoto(), interativo: true, afin: afin(), notacao: notacao(), larg: 52, esp: 28, rotulo: `Braço com ${titulo(es)}, ${nomeR.toLowerCase()}: toque numa casa para ouvir a nota` })}</figure>
-          <div class="gf-esc-acoes"><button type="button" class="kf-btn kf-comecar" id="esc-ouvir">${ICONE.play}Ouvir</button></div>
-        </section>
-        <div class="gf-esc-ctl">
+      const es = atual(), notas = es.s.map(x => nomeNota(E.raiz + x, es));
+      return `<div class="gf-esc-tela">
+        <div class="gf-esc-barra">
+          <div class="gf-campo gf-esc-qual"><span class="kf-rotulo" id="rot-esc-qual">Escala</span><button type="button" class="kf-entrada gf-esc-abrir" id="esc-abrir" aria-labelledby="rot-esc-qual esc-abrir"><span id="h-esc">${esc(titulo(es))}</span>${ICONE.seta}</button></div>
           ${escolhaHTML('esc-tom', 'Tom', TEORIA.NOMES.map((n, i) => [i, TEORIA.nome(i, notacao())]), E.raiz)}
-          ${segmento('esc-rot', 'Mostrar no braço', [['nomes', 'Notas'], ['graus', 'Intervalos']], E.rotulo)}
-          ${segmento('esc-reg', 'Parte do braço', REGIOES.map((r, i) => [i, r[2]]), E.regiao)}
+          ${escolhaHTML('esc-afin', 'Afinação', TEORIA.AFINACOES.map(a => [a.id, a.nome.replace(/ \(.*\)$/, '')]), afin())}
+          ${segmento('esc-rot', 'Mostrar', [['nomes', 'Notas'], ['graus', 'Intervalos']], E.rotulo)}
+          <div class="gf-esc-acoes"><button type="button" class="kf-btn kf-comecar" id="esc-ouvir">${ICONE.play}Ouvir</button></div>
         </div>
-        ${dados([['Fórmula', esc(es.s.map(x => TEORIA.intervalo(x).sigla).join(' · '))], ['Notas', esc(notas.join(', '))], ['Som', esc(es.sobre)]])}
-        ${acordesHTML(es)}${parentesHTML(es)}${catalogoHTML(es)}`;
+        <figure class="gf-cena gf-esc-braco" id="esc-braco" tabindex="0" aria-label="Braço da guitarra; role para os lados para ver as 24 casas">${bracoIso(notasDoBraco(es), `Braço inteiro, da corda solta à casa ${CASAS}, com ${titulo(es)}. Toque numa nota para ouvir.`)}</figure>
+        <div class="gf-esc-info">
+          ${dados([['Fórmula', esc(es.s.map(x => TEORIA.intervalo(x).sigla).join(' · '))], ['Notas', esc(notas.join(', '))], ['Som', esc(es.sobre)]])}
+          ${acordesHTML(es)}${parentesHTML(es)}
+        </div></div>`;
     },
     ligar(r) {
       const re = foco => { guardar(); APP.redesenhar({ foco }); };
       const tom = $('#esc-tom', r); if (tom) tom.onchange = () => { E.raiz = +tom.value; re('#esc-tom'); };
+      const af = $('#esc-afin', r); if (af) af.onchange = () => { DADOS.mudarPerfil({ afin: af.value }); APP.redesenhar({ foco: '#esc-afin' }); };
       r.querySelectorAll('[data-seg-esc-rot]').forEach(b => b.onclick = () => { E.rotulo = b.dataset.segEscRot; APP.redesenhar(); });
-      r.querySelectorAll('[data-seg-esc-reg]').forEach(b => b.onclick = () => { E.regiao = +b.dataset.segEscReg; APP.redesenhar(); });
-      r.querySelectorAll('[data-esc]').forEach(b => b.onclick = () => {
-        E.id = b.dataset.esc; if (b.dataset.escRaiz != null) E.raiz = +b.dataset.escRaiz;
-        E.aberto = null; E.busca = ''; guardar(); APP.redesenhar(); window.scrollTo(0, 0);
-      });
-      r.querySelectorAll('[data-grupo]').forEach(b => b.onclick = () => {
-        const g = b.dataset.grupo, aberto = E.aberto ?? (atual().sua ? 'sua' : atual().grupo);
-        E.aberto = aberto === g ? '' : g; APP.redesenhar({ foco: `[data-grupo="${g}"]` });
-      });
-      const busca = $('#esc-busca', r);
-      if (busca) { let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { E.busca = busca.value; APP.redesenhar({ foco: '#esc-busca' }); }, 250); }; }
-      r.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => {
-        const s = +b.dataset.iv; E.sua = E.sua.includes(s) ? E.sua.filter(x => x !== s) : [...E.sua, s];
-        if (E.id === 'sua') E.aberto = 'sua';
-        re(`[data-iv="${s}"]`);
-      });
-      const vs = $('#esc-ver-sua', r); if (vs) vs.onclick = () => { E.id = 'sua'; E.aberto = 'sua'; guardar(); APP.redesenhar(); window.scrollTo(0, 0); };
+      r.querySelectorAll('[data-esc]').forEach(b => b.onclick = () => { E.id = b.dataset.esc; if (b.dataset.escRaiz != null) E.raiz = +b.dataset.escRaiz; guardar(); APP.redesenhar(); });
+      $('#esc-abrir', r).onclick = () => abrirCatalogo(false);
       r.querySelectorAll('[data-acorde]').forEach(b => b.onclick = () => abrirAcorde(b.dataset.acorde));
-      const ouvir = $('#esc-ouvir', r);
-      if (ouvir) ouvir.onclick = () => TOCADOR.tocar({ evs: evsDaEscala(atual()), bpm: 110, compasso: 4, afin: afin(), voltas: 1 });
-      const tocar = a => TOCADOR.soar(+a.dataset.c, +a.dataset.k, afin());
-      const fig = $('#esc-braco', r);
-      fig.addEventListener('click', e => { const a = e.target.closest('.gf-alvo'); if (a) tocar(a); });
-      fig.addEventListener('keydown', e => { const a = e.target.closest('.gf-alvo'); if (a && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tocar(a); } });
+      $('#esc-ouvir', r).onclick = () => TOCADOR.tocar({ evs: evsDaEscala(atual()), bpm: 110, compasso: 4, afin: afin(), voltas: 1 });
+      $('#esc-braco', r).addEventListener('click', e => { const n = e.target.closest('.gf-iso-nota'); if (n) TOCADOR.soar(+n.dataset.c, +n.dataset.k, afin()); });
     },
     sair() { TOCADOR.parar(); },
     escolher(id, raiz) { E.id = id; if (raiz != null) E.raiz = raiz; },

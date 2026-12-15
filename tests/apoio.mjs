@@ -16,7 +16,7 @@ const semApresentacao = () => { try { localStorage.setItem('kitfacil.guitarra-fa
 export const abrir = (o = {}) => aparelho(amb, { antes: semApresentacao, ...o });
 export const ir = (p, rota) => p.evaluate(r => { location.hash = '#/' + r; }, rota);
 /* telas principais e o nome de cada uma na navegação (0.16.0) */
-export const PRINCIPAIS = [['playlists', 'Playlist'], ['escalas', 'Escalas'], ['tecnica', 'Técnica'], ['mais', 'Mais']];
+export const PRINCIPAIS = [['playlists', 'Playlist'], ['escalas', 'Escalas'], ['tecnica', 'Técnica']];
 export const LARGURAS = [[{ width: 320, height: 568 }, 'celular mínimo (zoom 400%)'], [{ width: 390, height: 844 }, 'celular'], [{ width: 1440, height: 900 }, 'computador']];
 /* aquecimento de hoje com treinos curtos e rápidos, para o fim chegar logo */
 export const sessaoCurta = p => p.evaluate(() => { DADOS.mudarPerfil({ voltas: 1, contagem: false, metronomo: false }); const s = AGORA.sessao(); s.etapas[1].itens = ['0018', s.etapas[1].itens.find(x => x !== '0018')]; s.alvo = 1; SESSAO.guardar(s); DADOS.guardarAndamento('0018', 240); APP.redesenhar(); return SESSAO.fila(s).filter(AGORA.comSom); });

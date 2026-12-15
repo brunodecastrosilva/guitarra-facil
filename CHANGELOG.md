@@ -3,6 +3,22 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.17.0 · 2026-12-15
+
+Pedidos do Bruno: "Ajustes pode sumir. Está obsoleto. A afinação eu quero etiqueta. A página de Escala deve ser
+refeita. Eu quero todas as informações visíveis sem precisar rolar a tela e quero o braço da guitarra completo com 24
+casas e em vista isométrica".
+
+- **Ajustes e Mais saíram** da barra de baixo e do trilho lateral. A sincronização continua no ícone da nuvem e o
+  apoio no balão do alto; `#/mais` leva à Playlist. Exceção pedida pelo Bruno ao Anexo, Art. 60, II.
+- **Afinação em etiqueta**: na linha da música, ao lado da etiqueta da situação, no canto direito.
+- **Escalas refeitas**: braço inteiro, da corda solta à casa 24, em vista isométrica (projeção paralela); escala, tom,
+  afinação, Mostrar e Ouvir numa barra só; fórmula, notas, som, acordes e até seis parentes em três colunas. No
+  computador cabe tudo sem rolar; no celular o braço rola para o lado. As 57 escalas, a busca e Montar a sua abrem
+  numa janela ao tocar no nome da escala. Toque numa nota do braço para ouvir.
+- Testes: a varredura de acessibilidade do app (tests/acessibilidade.test.mjs) entra no lugar da do Kit, que passa
+  pelos Ajustes.
+
 ## 0.16.0 · 2026-12-15
 
 Pedidos do Bruno: "Tudo isso pode sumir. Eu não uso. Eu quero todas as músicas em uma única playlist." (sobre a tela

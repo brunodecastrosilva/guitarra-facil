@@ -82,7 +82,7 @@ const PLAYLISTS = (() => {
   const AFIN = [['', 'Não informada'], ['padrao', 'Padrão (E)'], ['meio-tom', 'Meio tom abaixo (Eb)'], ['drop-d', 'Drop D'], ['um-tom', 'Um tom abaixo (D)'],
     ['drop-cs', 'Drop C#'], ['drop-c', 'Drop C'], ['drop-b', 'Drop B'], ['outra', 'Outra (diga na anotação)']];
   const AFIN_CURTA = { padrao: 'Padrão', 'meio-tom': 'Eb', 'drop-d': 'Drop D', 'um-tom': 'Um tom abaixo', 'drop-cs': 'Drop C#', 'drop-c': 'Drop C', 'drop-b': 'Drop B', outra: 'Outra afinação' };
-  const detalhe = m => [m.banda, AFIN_CURTA[m.afin], m.nota].filter(Boolean).join(' · ');
+  const detalhe = m => [m.banda, m.nota].filter(Boolean).join(' · '); // a afinação vai numa etiqueta (0.17.0)
   function musica(l, mid) {
     const m = (l.musicas || []).find(x => x.id === mid); if (!m) return;
     KitFacil.dialogo.abrir({ titulo: m.titulo, sub: m.banda || 'Música', nome: 'musica',
@@ -145,7 +145,7 @@ const PLAYLISTS = (() => {
       if (!l) return KitFacil.ui.vazio({ titulo: 'Playlist não encontrada', texto: 'Ela pode ter sido apagada em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="playlists">Ver as playlists</button>' });
       const ms = l.musicas || [], { vis, contagem } = visiveis(ms), filtrando = !!(FILTRO_PL.sit || FILTRO_PL.banda !== '' || FILTRO_PL.q.trim());
       const limpar = '<button type="button" class="kf-btn kf-sec kf-p" data-limpar-filtros>Limpar filtros</button>';
-      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map((m, i) => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${i + 1}</span><span class="gf-linha-tx"><span class="gf-linha-topo"><b>${esc(m.titulo)}</b>${etiqueta(m.sit)}</span><small>${esc(detalhe(m))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
+      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map((m, i) => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${i + 1}</span><span class="gf-linha-tx"><span class="gf-linha-topo"><b>${esc(m.titulo)}</b><span class="gf-ets">${m.afin ? `<span class="gf-et gf-et-afin">${esc(AFIN_CURTA[m.afin])}</span>` : ''}${etiqueta(m.sit)}</span></span>${detalhe(m) ? `<small>${esc(detalhe(m))}</small>` : ''}</span>${ICONE.seta}</button></li>`).join('')}</ul>`
         : ms.length ? KitFacil.ui.vazio({ titulo: 'Nenhuma música com esses filtros', texto: 'Mude a busca, a banda ou a situação, ou limpe os filtros para ver a playlist inteira.', acao: limpar })
           : KitFacil.ui.vazio({ titulo: 'Playlist vazia', texto: 'Toque em <b>Colar músicas</b> e cole as músicas, uma por linha.' });
       const bs = bandas(ms);
