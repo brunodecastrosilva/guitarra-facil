@@ -1,8 +1,8 @@
 /* Guitarra Fácil · Escalas (Regras do app, Art. 8º-A): as 57 escalas de TEORIA.ESCALAS, em oito grupos, em qualquer
    tom. Desde a 0.17.0 (pedido do Bruno: "todas as informações visíveis sem precisar rolar a tela" e "o braço da
    guitarra completo com 24 casas e em vista isométrica"), a tela cabe inteira: a barra de escolhas (escala, tom,
-   afinação, notas ou intervalos e Ouvir), o braço inteiro, da corda solta à casa 24, desenhado em
-   perspectiva paralela, e embaixo a fórmula, as notas, o som, os acordes e as parentes. A lista das 57 escalas, com a
+   afinação, notas ou intervalos e Ouvir), o braço inteiro, da corda solta à casa 24, plano desde a
+   0.17.1 (a vista isométrica saiu), e embaixo a fórmula, as notas, o som, os acordes e as parentes. A lista das 57 escalas, com a
    busca e o Montar a sua, abre numa janela. A última escala vista fica neste aparelho. */
 'use strict';
 
