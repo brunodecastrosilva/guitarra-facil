@@ -32,6 +32,8 @@ const DADOS = (() => {
   const antigo = d => d && (Array.isArray(d.praticas) || Array.isArray(d.treinos) || Array.isArray(d.ideias));
   /* playlist com os campos que as telas esperam: nome e textos como texto, músicas como lista de objetos */
   const SITS = ['quero', 'aprendendo', 'toco', 'nao'];
+  /* afinação de cada música (0.15.0, pedido do Bruno: "eu quero poder colocar a afinação da música"); '' = não informada */
+  const AFINS = ['', 'padrao', 'meio-tom', 'drop-d', 'um-tom', 'drop-cs', 'drop-c', 'drop-b', 'outra'];
   const texto = (v, n) => (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, n);
   /* 0.14.2 (pedido do Bruno: "Marque todas as músicas por padrão com 'não quero' inclusive todas as atuais do app"):
      o padrão passou de "Quero tocar" para "Não quero". Playlist gravada antes da mudança (t < NAO_QUERO_T) tem as
@@ -46,7 +48,7 @@ const DADOS = (() => {
       musicas: ms.filter(m => m && typeof m === 'object').map((m, i) => {
         let sit = SITS.includes(m.sit) ? m.sit : 'nao';
         if (antiga && sit === 'quero') { sit = 'nao'; trocou = true; }
-        return { ...m, id: texto(m.id || `${id}-m${i}`, 80), titulo: texto(m.titulo, 120) || 'Sem nome', banda: texto(m.banda, 80), sit, nota: texto(m.nota, 140) };
+        return { ...m, id: texto(m.id || `${id}-m${i}`, 80), titulo: texto(m.titulo, 120) || 'Sem nome', banda: texto(m.banda, 80), sit, nota: texto(m.nota, 140), afin: AFINS.includes(m.afin) ? m.afin : '' };
       }) };
     if (trocou) { o.t = NAO_QUERO_T; convertidas++; }
     return o;
@@ -163,7 +165,7 @@ const DADOS = (() => {
     db.semente[base.id] = agora(); // marca também quem já tinha a playlist (ou a apagou) antes da 0.13.0
     if (db.listas[base.id] || db.del['listas:' + base.id]) { salvar(); return false; }
     db.listas[base.id] = { id: base.id, nome: base.nome, url: base.url || '', criada: SEMENTE_T, t: SEMENTE_T,
-      musicas: base.musicas.map(([titulo, banda], i) => ({ id: base.id + '-' + (i + 1), titulo, banda, sit: 'nao', nota: '' })) };
+      musicas: base.musicas.map(([titulo, banda], i) => ({ id: base.id + '-' + (i + 1), titulo, banda, sit: 'nao', nota: '', afin: '' })) };
     salvar(); return true;
   }
 

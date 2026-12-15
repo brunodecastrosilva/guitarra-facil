@@ -31,7 +31,7 @@ const PLAYLISTS = (() => {
   }
   function visiveis(ms) {
     const q = semAcento(FILTRO_PL.q).trim(), pos = new Map(ms.map((m, i) => [m, i]));
-    const base = ms.filter(m => (FILTRO_PL.banda === '' || chaveBanda(m) === FILTRO_PL.banda) && (!q || semAcento(`${m.titulo} ${m.banda || ''} ${m.nota || ''}`).includes(q)));
+    const base = ms.filter(m => (FILTRO_PL.banda === '' || chaveBanda(m) === FILTRO_PL.banda) && (!q || semAcento(`${m.titulo} ${m.banda || ''} ${AFIN_CURTA[m.afin] || ''} ${m.nota || ''}`).includes(q)));
     const contagem = { '': base.length }; SIT.forEach(([id]) => { contagem[id] = 0; }); base.forEach(m => { contagem[m.sit] = (contagem[m.sit] || 0) + 1; });
     let vis = FILTRO_PL.sit ? base.filter(m => m.sit === FILTRO_PL.sit) : base;
     const o = ordemAtual(), porPos = (a, b) => pos.get(a) - pos.get(b);
@@ -52,7 +52,7 @@ const PLAYLISTS = (() => {
     if (linhas.length > LIMITE) KitFacil.avisar(`Entraram as primeiras ${LIMITE.toLocaleString('pt-BR')} músicas. Cole o resto em seguida.`);
     return linhas.slice(0, LIMITE).map(l => {
       const m = /^(.+?)\s*(?:\t|\s[-–—·|]\s)\s*(.+)$/.exec(l);
-      return { id: novoId(), titulo: (m ? m[1] : l).trim().slice(0, 120), banda: (m ? m[2] : '').trim().slice(0, 80), sit: 'nao', nota: '' }; // padrão: Não quero (0.14.2)
+      return { id: novoId(), titulo: (m ? m[1] : l).trim().slice(0, 120), banda: (m ? m[2] : '').trim().slice(0, 80), sit: 'nao', nota: '', afin: '' }; // padrão: Não quero (0.14.2)
     });
   }
   const resumo = l => { const ms = l.musicas || [], ap = ms.filter(m => m.sit === 'aprendendo').length, tc = ms.filter(m => m.sit === 'toco').length;
@@ -89,6 +89,11 @@ const PLAYLISTS = (() => {
         KitFacil.avisar(`${plural(novas.length, 'música adicionada', 'músicas adicionadas')}.`);
       }; } });
   }
+  /* afinação da música (0.15.0): as de costume no rock e no metal; "Outra" para o resto, com o detalhe na anotação */
+  const AFIN = [['', 'Não informada'], ['padrao', 'Padrão (E)'], ['meio-tom', 'Meio tom abaixo (Eb)'], ['drop-d', 'Drop D'], ['um-tom', 'Um tom abaixo (D)'],
+    ['drop-cs', 'Drop C#'], ['drop-c', 'Drop C'], ['drop-b', 'Drop B'], ['outra', 'Outra (diga na anotação)']];
+  const AFIN_CURTA = { padrao: 'Padrão', 'meio-tom': 'Eb', 'drop-d': 'Drop D', 'um-tom': 'Um tom abaixo', 'drop-cs': 'Drop C#', 'drop-c': 'Drop C', 'drop-b': 'Drop B', outra: 'Outra afinação' };
+  const detalhe = m => [m.banda, AFIN_CURTA[m.afin], m.nota].filter(Boolean).join(' · ');
   function musica(l, mid) {
     const m = (l.musicas || []).find(x => x.id === mid); if (!m) return;
     KitFacil.dialogo.abrir({ titulo: m.titulo, sub: m.banda || 'Música', nome: 'musica',
@@ -96,12 +101,13 @@ const PLAYLISTS = (() => {
           <a class="kf-btn kf-sec" href="${linkTab(m)}" target="_blank" rel="noopener noreferrer">${ICONE.roteiro}Tablatura</a></div>
         <p class="kf-ajuda">Ouvir abre o YouTube Music e Tablatura abre o Songsterr, em outra aba.</p>
         ${etiquetasHTML('mu-sit', 'Situação', SIT, m.sit)}
+        ${escolhaHTML('mu-afin', 'Afinação', AFIN, m.afin || '')}
         <div class="gf-campo"><label class="kf-rotulo" for="mu-nota">Sua anotação</label><input id="mu-nota" class="kf-entrada" maxlength="140" value="${esc(m.nota)}" placeholder="Por exemplo: riff limpo a 140 bpm; timbre Judas Priest"></div></div>`,
       pe: '<button type="button" class="kf-btn kf-perigo" id="mu-tirar">Remover</button><button type="button" class="kf-btn kf-pri" id="mu-salvar">Salvar</button>',
       aoMontar: d => {
         let sit = m.sit;
         d.querySelectorAll('[data-seg-mu-sit]').forEach(b => b.onclick = () => { sit = b.dataset.segMuSit; d.querySelectorAll('[data-seg-mu-sit]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
-        $('#mu-salvar', d).onclick = () => { m.sit = sit; m.nota = $('#mu-nota', d).value.trim().slice(0, 140); DADOS.salvarLista(l); KitFacil.dialogo.fechar(true); APP.redesenhar(); };
+        $('#mu-salvar', d).onclick = () => { m.sit = sit; m.afin = $('#mu-afin', d).value; m.nota = $('#mu-nota', d).value.trim().slice(0, 140); DADOS.salvarLista(l); KitFacil.dialogo.fechar(true); APP.redesenhar(); };
         $('#mu-tirar', d).onclick = () => KitFacil.dialogo.confirmar({ titulo: 'Remover a música?', texto: `"${m.titulo}" sai da playlist ${l.nome}.`, ok: 'Remover', desfaz: 'Dá para colar de novo depois.',
           aoConfirmar: () => { const li = $(`#lista-musicas [data-musica="${CSS.escape(m.id)}"]`), linha = li && li.closest('li');
             const prox = linha && linha.nextElementSibling && $('[data-musica]', linha.nextElementSibling), copia = linha && linha.cloneNode(true);
@@ -159,7 +165,7 @@ const PLAYLISTS = (() => {
       if (!l) return KitFacil.ui.vazio({ titulo: 'Playlist não encontrada', texto: 'Ela pode ter sido apagada em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="playlists">Ver as playlists</button>' });
       const ms = l.musicas || [], { vis, contagem } = visiveis(ms), filtrando = !!(FILTRO_PL.sit || FILTRO_PL.banda !== '' || FILTRO_PL.q.trim());
       const limpar = '<button type="button" class="kf-btn kf-sec kf-p" data-limpar-filtros>Limpar filtros</button>';
-      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map((m, i) => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${i + 1}</span><span class="gf-linha-tx"><span class="gf-linha-topo"><b>${esc(m.titulo)}</b>${etiqueta(m.sit)}</span><small>${esc([m.banda, m.nota].filter(Boolean).join(' · '))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
+      const lista = vis.length ? `<ul class="gf-lista" id="lista-musicas">${vis.map((m, i) => `<li><button type="button" class="gf-linha" data-musica="${esc(m.id)}"><span class="gf-num">${i + 1}</span><span class="gf-linha-tx"><span class="gf-linha-topo"><b>${esc(m.titulo)}</b>${etiqueta(m.sit)}</span><small>${esc(detalhe(m))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>`
         : ms.length ? KitFacil.ui.vazio({ titulo: 'Nenhuma música com esses filtros', texto: 'Mude a busca, a banda ou a situação, ou limpe os filtros para ver a playlist inteira.', acao: limpar })
           : KitFacil.ui.vazio({ titulo: 'Playlist vazia', texto: 'Toque em <b>Colar músicas</b> e cole as músicas, uma por linha.' });
       const bs = bandas(ms);

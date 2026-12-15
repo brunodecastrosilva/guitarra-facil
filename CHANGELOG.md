@@ -3,6 +3,14 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.15.0 · 2026-12-15
+
+Pedido do Bruno: "eu quero poder colocar a afinação da música. Além disso, eu quero que inclua todas as músicas" das três playlists dele no YouTube Music.
+
+- **Afinação por música:** na janela da música, a escolha Afinação (Não informada, Padrão, Meio tom abaixo, Drop D, Um tom abaixo, Drop C#, Drop C, Drop B, Outra). Aparece na linha, depois da banda, e entra na busca. Guardada em `afin`; valor desconhecido vira não informada.
+- **Playlists que vêm no app:** AKD (93 músicas) e Metal (135), em `playlists-base.js`, semeadas uma vez por aparelho como a 384 (data antiga, a nuvem vence; apagada não volta), todas em Não quero.
+- A primeira das três links (hoje chamada "421" no YouTube Music, 424 faixas) é a mesma playlist 384 que já vem no app desde a 0.11.0, com o mesmo número de faixas; não foi lida de novo faixa a faixa.
+
 ## 0.14.2 · 2026-12-08
 
 Pedido do Bruno: "Marque todas as músicas por padrão com 'não quero' inclusive todas as atuais do app".

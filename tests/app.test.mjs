@@ -427,7 +427,7 @@ test('Escalas: 57 em oito grupos, no braço; tom, intervalos, acordes, parentes,
 test('Playlists: nova playlist colando músicas, situação e anotação, links do YouTube Music e do Songsterr, apagar com confirmação', async () => {
   const a = await abrir();
   const p = a.page;
-  await p.evaluate(() => { DADOS.apagarLista('pl-384'); APP.redesenhar(); });
+  await p.evaluate(() => { ['pl-384', 'pl-akd', 'pl-metal'].forEach(id => DADOS.apagarLista(id)); APP.redesenhar(); });
   await p.locator('.kf-vazio', { hasText: 'Nenhuma playlist ainda' }).waitFor();
   assert.equal(await p.locator('#tela [data-nova-lista]:visible').count(), 1);
   await p.click('#tela [data-nova-lista]');
@@ -713,6 +713,9 @@ test('a playlist 384 já vem no app: 424 músicas, sem contar como dado da pesso
   assert.ok(l.musicas.every(m => !/remaster|remix/i.test(m.titulo)), 'sem "Remaster" nem "Remix" no nome, para a busca achar');
   assert.equal(new Set(l.musicas.map(m => m.id)).size, 424);
   assert.equal(await p.evaluate(() => DADOS.temDados()), false, 'a playlist que vem no app não tira a apresentação de quem chega');
+  // 0.15.0: as playlists AKD (93) e Metal (135) também vêm no app, todas em Não quero e sem afinação
+  const outras = await p.evaluate(() => ['pl-akd', 'pl-metal'].map(id => { const x = DADOS.lista(id); return [x.nome, x.musicas.length, x.musicas[0].titulo, x.musicas[0].banda, x.musicas.every(m => m.sit === 'nao' && m.afin === '')]; }));
+  assert.deepEqual(outras, [['AKD', 93, 'A Boy Brushed Red Living In Black And White', 'Underoath', true], ['Metal', 135, '(sic)', 'Slipknot', true]]);
   // uma mudança vinda da nuvem vence a playlist que vem no app
   await p.evaluate(() => { const r = DADOS.pacote(); r.listas = { 'pl-384': { ...DADOS.lista('pl-384'), nome: '384 editada', t: Date.now() } }; DADOS.aplicar(JSON.parse(JSON.stringify(r))); });
   assert.equal(await p.evaluate(() => DADOS.lista('pl-384').nome), '384 editada');
@@ -849,6 +852,24 @@ test('0.14.2: playlist gravada antes vira Não quero onde estava Quero tocar; Ap
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('guitarrafacil.db')).listas.velha.musicas[0].sit), 'nao');
   // colar música nova entra como Não quero
   assert.equal(await p.evaluate(() => PLAYLISTS.ler('Música X - Banda Y')[0].sit), 'nao');
+  assert.deepEqual(a.erros, []);
+  await a.fechar();
+});
+
+test('música: afinação escolhida no diálogo aparece na linha e entra na busca (0.15.0)', async () => {
+  const a = await abrir();
+  const p = a.page;
+  await ir(p, 'playlist/pl-metal');
+  await p.click('#lista-musicas [data-musica="pl-metal-1"]');
+  await p.locator('#mu-afin').waitFor({ state: 'attached' });
+  assert.equal(await p.inputValue('#mu-afin'), '', 'começa como Não informada');
+  await escolher(p, '#mu-afin', 'drop-b');
+  await p.click('#mu-salvar');
+  await p.locator('#lista-musicas [data-musica="pl-metal-1"] small', { hasText: 'Slipknot · Drop B' }).waitFor();
+  assert.equal(await p.evaluate(() => DADOS.lista('pl-metal').musicas[0].afin), 'drop-b');
+  // valor desconhecido vindo da nuvem vira "não informada"
+  await p.evaluate(() => { const r = DADOS.pacote(); const l = DADOS.lista('pl-metal'); r.listas = { 'pl-metal': { ...l, musicas: l.musicas.map((m, i) => i === 1 ? { ...m, afin: 'xyz' } : m), t: Date.now() } }; DADOS.aplicar(JSON.parse(JSON.stringify(r))); });
+  assert.equal(await p.evaluate(() => DADOS.lista('pl-metal').musicas[1].afin), '');
   assert.deepEqual(a.erros, []);
   await a.fechar();
 });
