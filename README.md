@@ -1,12 +1,12 @@
 # Guitarra Fácil
 
 As suas playlists, todas as escalas no braço e a técnica em dia, com aquecimento e recorde de andamento (foco desde a
-0.9.0). Identidade: combo de amplificador preto com painel e friso dourados sobre o vermelho do app (logo da 0.18.0), ícones de traço fino, escuro de fábrica e títulos em Big Shoulders
+0.9.0). Identidade: combo de amplificador preto com painel e friso dourados, de borda a borda, sem fundo (logo da 0.18.1), ícones de traço fino, escuro de fábrica e títulos em Big Shoulders
 Display. Ideia visual (0.7.0): o palco, um fundo escuro igual nos dois temas onde ficam todo braço, toda tablatura e o
 painel das ferramentas, com a nota que soa acesa em vermelho. Cor de começar: a da válvula acesa, `#FF9A3C` com texto
 `#1E1206`. O Aquecer, no centro da barra de baixo, começa o aquecimento de hoje com um toque.
 
-**Fase de testes** · versão 0.18.0 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
+**Fase de testes** · versão 0.18.1 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
 
 O app faz parte do Projeto Fácil. O [Código do Projeto Fácil](comum/CODIGO.md) e os [Anexos](comum/ANEXOS.md) têm
 precedência sobre este README.

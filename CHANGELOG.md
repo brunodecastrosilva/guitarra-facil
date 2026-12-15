@@ -3,6 +3,13 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.18.1 · 2026-12-15
+
+Pedido do Bruno: "Eu quero que a logo cubra toda a área da logo. Eu não quero fundo." (aprovado na prévia)
+
+- **Logo sem fundo**: o combo ocupa o ícone inteiro, de borda a borda, com as cantoneiras nos cantos e a alça no alto.
+  Sai o fundo vermelho da 0.18.0, que o Claude tinha posto sem pedir.
+
 ## 0.18.0 · 2026-12-15
 
 Pedido do Bruno: logo nova "parecido à silhueta e detalhes do cubo Marshall"; escolheu o modelo E, "sem essa silhueta
