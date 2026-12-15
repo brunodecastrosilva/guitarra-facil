@@ -44,36 +44,34 @@ const ESCALAS_TELA = (() => {
     return [...ida, ...volta];
   }
 
-  /* braço inteiro em perspectiva paralela (vista isométrica): a madeira é um plano visto de cima e de frente, com a
-     espessura à mostra na borda da 6ª corda; o braço sobe um pouco para a direita. Os trastes seguem a régua de uma
-     guitarra de verdade, meio a meio com casas iguais, para a casa 24 ainda caber uma nota. As notas ficam de frente
-     para quem olha, para a leitura não entortar. Tocar numa nota toca o som; o Ouvir dá o mesmo pelo teclado. */
+  /* braço inteiro, plano, visto de frente (0.17.1: a vista isométrica saiu a pedido do Bruno). A 6ª corda fica embaixo,
+     como na tablatura. Os trastes seguem a régua de uma guitarra de verdade, meio a meio com casas iguais, para a casa 24
+     ainda caber uma nota. Tocar numa nota toca o som; o Ouvir dá o mesmo pelo teclado. */
   function bracoIso(notas, rotulo) {
-    const L = 900, NUT = 58, SX = 9, SY = 30, SL = .1, T = 14, M = 16;
+    const L = 900, NUT = 58, SX = 0, SY = 30, SL = 0, T = 0, M = 16;
     const real = n => (1 - Math.pow(2, -n / 12)) / .75;
     const traste = n => NUT + L * (.5 * n / CASAS + .5 * real(n));
     const meio = k => k === 0 ? NUT - 26 : (traste(k - 1) + traste(k)) / 2;
     const xMax = traste(CASAS) + 12, alto = 5.6 * SY + xMax * SL;
     const P = (x, d, z = 0) => [M + x + d * SX, M + alto - d * SY - x * SL + z];
     const pt = ([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`;
-    const W = M * 2 + xMax + 5.6 * SX, H = M + alto + T + 30;
+    const W = M * 2 + xMax + 5.6 * SX, H = M + alto + T + 44;
     const d0 = -.6, d1 = 5.6, x0 = NUT - 6;
     let v = `<svg class="gf-iso" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${esc(rotulo)}">`;
-    // espessura (borda da 6ª corda) e o tampo da madeira
-    v += `<polygon class="gf-iso-lado" points="${[P(x0, d0), P(xMax, d0), P(xMax, d0, T), P(x0, d0, T)].map(pt).join(' ')}"/>`;
+    // a madeira
     v += `<polygon class="gf-iso-tampo" points="${[P(x0, d0), P(xMax, d0), P(xMax, d1), P(x0, d1)].map(pt).join(' ')}"/>`;
     // marcas: uma no meio; duas na 12 e na 24
     for (const k of [3, 5, 7, 9, 12, 15, 17, 19, 21, 24]) for (const d of k % 12 ? [2.5] : [1.5, 3.5]) {
       const [x, y] = P(meio(k), d); v += `<ellipse class="gf-iso-marca" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5" ry="3.6"/>`;
     }
-    // trastes (com a ponta na espessura) e a pestana
+    // trastes e a pestana
     for (let k = 1; k <= CASAS; k++) { const x = traste(k);
-      v += `<line class="gf-iso-traste" x1="${P(x, d0)[0].toFixed(1)}" y1="${P(x, d0)[1].toFixed(1)}" x2="${P(x, d1)[0].toFixed(1)}" y2="${P(x, d1)[1].toFixed(1)}"/><line class="gf-iso-traste-l" x1="${P(x, d0)[0].toFixed(1)}" y1="${P(x, d0)[1].toFixed(1)}" x2="${P(x, d0, T)[0].toFixed(1)}" y2="${P(x, d0, T)[1].toFixed(1)}"/>`; }
+      v += `<line class="gf-iso-traste" x1="${P(x, d0)[0].toFixed(1)}" y1="${P(x, d0)[1].toFixed(1)}" x2="${P(x, d1)[0].toFixed(1)}" y2="${P(x, d1)[1].toFixed(1)}"/>`; }
     v += `<line class="gf-iso-pestana" x1="${P(NUT, d0)[0].toFixed(1)}" y1="${P(NUT, d0)[1].toFixed(1)}" x2="${P(NUT, d1)[0].toFixed(1)}" y2="${P(NUT, d1)[1].toFixed(1)}"/>`;
     // cordas: a 6ª (mais grossa) perto de quem olha
     for (let c = 0; c < 6; c++) { const a = P(NUT - 46, c), b = P(xMax, c);
       v += `<line class="gf-iso-corda" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke-width="${(2.4 - c * .32).toFixed(2)}"/>`; }
-    // números das casas, embaixo da espessura
+    // números das casas, embaixo do braço
     for (const k of [0, 3, 5, 7, 9, 12, 15, 17, 19, 21, 24]) { const [x, y] = P(meio(k), d0, T + 15);
       v += `<text class="gf-iso-n" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${k === 0 ? 'solta' : k}</text>`; }
     // notas
@@ -154,7 +152,7 @@ const ESCALAS_TELA = (() => {
           ${segmento('esc-rot', 'Mostrar', [['nomes', 'Notas'], ['graus', 'Intervalos']], E.rotulo)}
           <div class="gf-esc-acoes"><button type="button" class="kf-btn kf-comecar" id="esc-ouvir">${ICONE.play}Ouvir</button></div>
         </div>
-        <figure class="gf-cena gf-esc-braco" id="esc-braco" tabindex="0" aria-label="Braço da guitarra; role para os lados para ver as 24 casas">${bracoIso(notasDoBraco(es), `Braço inteiro, da corda solta à casa ${CASAS}, com ${titulo(es)}. Toque numa nota para ouvir.`)}</figure>
+        <figure class="gf-cena gf-esc-braco" id="esc-braco" tabindex="0" aria-label="Braço da guitarra; role para os lados para ver as 24 casas">${bracoIso(notasDoBraco(es), `Braço inteiro, plano, da corda solta à casa ${CASAS}, com ${titulo(es)}. Toque numa nota para ouvir.`)}</figure>
         <div class="gf-esc-info">
           ${dados([['Fórmula', esc(es.s.map(x => TEORIA.intervalo(x).sigla).join(' · '))], ['Notas', esc(notas.join(', '))], ['Som', esc(es.sobre)]])}
           ${acordesHTML(es)}${parentesHTML(es)}

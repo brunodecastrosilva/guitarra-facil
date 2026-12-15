@@ -331,7 +331,7 @@ span.gf-ficha{cursor:default}
 }
 @media (min-width:1024px){body:has(#acoes:not([hidden])) main#tela{padding-bottom:110px}}
 
-/* ================= Escalas (0.17.0): a tela inteira sem rolar, com o braço de 24 casas em vista isométrica ================= */
+/* ================= Escalas (0.17.0): a tela inteira sem rolar, com o braço de 24 casas plano desde a 0.17.1 ================= */
 .gf-esc-tela{display:flex;flex-direction:column;gap:12px;min-width:0}
 .gf-esc-barra{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;min-width:0}
 .gf-esc-barra .gf-esc-qual{grid-column:1/-1}
@@ -348,10 +348,8 @@ span.gf-ficha{cursor:default}
 .gf-esc-braco{margin:0;padding:6px 4px 2px;overflow-x:auto;overflow-y:hidden}
 .gf-iso{display:block;width:100%;height:auto;min-width:860px}
 .gf-iso-tampo{fill:var(--gf-madeira)}
-.gf-iso-lado{fill:#17120F}
 .gf-iso-marca{fill:var(--gf-marca);opacity:.4}
 .gf-iso-traste{stroke:var(--gf-traste);stroke-width:2.2;stroke-linecap:round}
-.gf-iso-traste-l{stroke:var(--gf-traste);stroke-width:1.4;opacity:.55}
 .gf-iso-pestana{stroke:var(--gf-pestana);stroke-width:6;stroke-linecap:round}
 .gf-iso-corda{stroke:var(--gf-corda);stroke-linecap:round}
 .gf-iso-n{font:700 12px var(--kf-font-display);fill:var(--gf-cena-muted);text-anchor:middle;letter-spacing:.02em}

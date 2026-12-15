@@ -3,6 +3,13 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.17.1 · 2026-12-15
+
+Pedido do Bruno: "Essa vista isométrica ficou péssima. Deixe o braço plano mesmo."
+
+- **Braço plano** nas Escalas, visto de frente, com a 6ª corda embaixo, como na tablatura. Continuam as 24 casas, os
+  trastes na régua de verdade e a tela sem rolar no computador.
+
 ## 0.17.0 · 2026-12-15
 
 Pedidos do Bruno: "Ajustes pode sumir. Está obsoleto. A afinação eu quero etiqueta. A página de Escala deve ser
