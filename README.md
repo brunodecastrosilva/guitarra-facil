@@ -1,12 +1,12 @@
 # Guitarra Fácil
 
 As suas playlists, todas as escalas no braço e a técnica em dia, com aquecimento e recorde de andamento (foco desde a
-0.9.0). Identidade: pedal de efeito vermelho de cantos em quina sobre grafite de amplificador (logo da 0.10.0), ícones de traço fino, escuro de fábrica e títulos em Big Shoulders
+0.9.0). Identidade: combo de amplificador preto com painel e friso dourados sobre o vermelho do app (logo da 0.18.0), ícones de traço fino, escuro de fábrica e títulos em Big Shoulders
 Display. Ideia visual (0.7.0): o palco, um fundo escuro igual nos dois temas onde ficam todo braço, toda tablatura e o
 painel das ferramentas, com a nota que soa acesa em vermelho. Cor de começar: a da válvula acesa, `#FF9A3C` com texto
 `#1E1206`. O Aquecer, no centro da barra de baixo, começa o aquecimento de hoje com um toque.
 
-**Fase de testes** · versão 0.17.2 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
+**Fase de testes** · versão 0.18.0 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
 
 O app faz parte do Projeto Fácil. O [Código do Projeto Fácil](comum/CODIGO.md) e os [Anexos](comum/ANEXOS.md) têm
 precedência sobre este README.
@@ -84,7 +84,12 @@ Não há etapa de build: HTML, CSS e JavaScript clássicos, carregados em ordem 
 
 ## Exceções ao padrão
 
-Nenhuma. A exceção anterior (barra de baixo em pilha de amplificadores e fogo animado) foi retirada em 10/11/2026, por
+- **Logo (0.18.0):** combo de amplificador preto com painel e friso dourados, escolhido pelo Bruno em 15/12/2026 a
+  partir da foto de um combo Marshall, sabendo que preto com dourado lembra a identidade visual dessa marca. Exceção às
+  Regras do app, Art. 4º, § 1º ("não se usam desenhos de marcas"). O desenho não tem nome, letreiro nem emblema de
+  marca. Registrada no Painel (seção 4).
+
+A exceção anterior (barra de baixo em pilha de amplificadores e fogo animado) foi retirada em 10/11/2026, por
 decisão do Bruno.
 
 ## Publicação

@@ -3,6 +3,16 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.18.0 · 2026-12-15
+
+Pedido do Bruno: logo nova "parecido à silhueta e detalhes do cubo Marshall"; escolheu o modelo E, "sem essa silhueta
+de diamante".
+
+- **Logo nova**: um combo de amplificador preto, com cantoneiras, alça, painel e friso dourados, cinco botões e a luz
+  vermelha, sobre o vermelho do app. Sem letreiro e sem palheta. Vale no ícone do app (192, 512, maskable, Apple e
+  favicon) e no alto das telas.
+- Exceção às Regras do app, Art. 4º, § 1º, aprovada pelo Bruno: preto com dourado lembra a identidade da Marshall.
+
 ## 0.17.2 · 2026-12-15
 
 Correção do Bruno: "Quando eu me referia a tirar Ajustes, não era a guia toda, mas apenas a sessão Prática. Se tirar a
