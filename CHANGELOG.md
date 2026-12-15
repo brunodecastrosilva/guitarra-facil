@@ -3,6 +3,12 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.18.2 · 2026-12-15
+
+Pedido do Bruno: "Tire essas formas mais claras das extremidades".
+
+- **Logo sem as cantoneiras**: saem os quatro cantos mais claros da caixa do combo.
+
 ## 0.18.1 · 2026-12-15
 
 Pedido do Bruno: "Eu quero que a logo cubra toda a área da logo. Eu não quero fundo." (aprovado na prévia)
