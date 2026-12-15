@@ -3,6 +3,15 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.17.2 · 2026-12-15
+
+Correção do Bruno: "Quando eu me referia a tirar Ajustes, não era a guia toda, mas apenas a sessão Prática. Se tirar a
+guia Ajustes toda, o Guitarra Fácil sai do padrão do Projeto Fácil!"
+
+- **Mais e Ajustes voltaram** à barra de baixo e ao trilho, como na 0.16.0.
+- **A guia Prática saiu dos Ajustes** (nível, mão, afinação, notação, repetições, metrônomo, contagem e volumes). A
+  afinação continua nas Escalas; o resto fica no padrão de fábrica ou no que já estava guardado.
+
 ## 0.17.1 · 2026-12-15
 
 Pedido do Bruno: "Essa vista isométrica ficou péssima. Deixe o braço plano mesmo."

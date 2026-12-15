@@ -1,9 +1,9 @@
 /* Guitarra Fácil · varredura de acessibilidade (Código, Art. 16; Anexo VII): axe-core, WCAG 2.2 A e AA,
-   nas três telas principais e na apresentação, no tema claro e no escuro. Substitui no npm test a varredura do Kit,
-   que passa pelos Ajustes (o app não tem mais Ajustes desde a 0.17.0). Sem o @axe-core/playwright, o teste é pulado. */
+   na apresentação, nas telas principais e nos Ajustes, no tema claro e no escuro. Faz no npm test o papel da varredura
+   do Kit, com as telas do app. Sem o @axe-core/playwright, o teste é pulado. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrir, ir, ambiente, aparelho } from './apoio.mjs';
+import { abrir, ir, ambiente, aparelho, abrirAjustesPelaNav } from './apoio.mjs';
 
 const ETIQUETAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 let AxeBuilder = null;
@@ -17,7 +17,7 @@ async function varrer(page, onde) {
 }
 
 for (const tema of ['light', 'dark']) {
-  test(`acessibilidade (WCAG 2.2 AA): apresentação, Playlist, Escalas e Técnica, tema ${tema === 'light' ? 'claro' : 'escuro'}`, async t => {
+  test(`acessibilidade (WCAG 2.2 AA): apresentação, Playlist, Escalas, Técnica e Ajustes, tema ${tema === 'light' ? 'claro' : 'escuro'}`, async t => {
     if (!AxeBuilder) { t.skip('axe não instalado: rode npm install (pacote @axe-core/playwright)'); return; }
     const ap = await aparelho(ambiente(), { viewport: { width: 390, height: 844 }, antes: () => { window.KF_TESTE_ABERTURA = true; } });
     await ap.page.emulateMedia({ colorScheme: tema, reducedMotion: 'reduce' });
@@ -31,6 +31,8 @@ for (const tema of ['light', 'dark']) {
       await ir(p, r); await p.locator('#tela .kf-titulo', { hasText: nome }).waitFor(); await p.waitForTimeout(200);
       await varrer(p, `${nome} (${tema})`);
     }
+    await abrirAjustesPelaNav(p); await p.locator('.kf-aj-h').waitFor();
+    await varrer(p, `Ajustes (${tema})`);
     await a.fechar();
   });
 }
