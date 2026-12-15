@@ -80,7 +80,6 @@ body.gf-interna .kf-nav{display:none}
 .gf-junto{white-space:nowrap}
 .gf-linha-tx small{color:var(--kf-muted);font-size:var(--kf-t-apoio)}
 .gf-linha .kf-i{flex:none;color:var(--kf-muted)}
-.gf-linha-fig{flex:none;width:44px;display:grid;place-items:center}
 .gf-num{font:800 15px/1 var(--kf-font-display);letter-spacing:.02em;color:var(--gf-vermelho-tx);flex:none;min-width:44px}
 .gf-selo{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--kf-muted)}
 .gf-selo.gf-ok{color:var(--kf-ok)}
@@ -90,14 +89,10 @@ body.gf-interna .kf-nav{display:none}
 .gf-numero small{display:block;font:600 var(--kf-t-apoio)/1.4 var(--kf-font);color:var(--kf-muted);margin-top:4px}
 .gf-controle{display:flex;align-items:center;justify-content:center;gap:12px}
 .gf-faixa-range{width:100%;min-height:44px;accent-color:var(--gf-vermelho)}
-.gf-pulsos{display:flex;justify-content:center;gap:10px;margin:0;padding:0;list-style:none}
-.gf-pulsos li{width:16px;height:16px;border-radius:50%;background:#2A2A31;box-shadow:inset 0 0 0 1.5px #44444D}
-.gf-pulsos li.gf-on{background:var(--gf-led);box-shadow:0 0 12px 2px rgba(229,40,28,.75)}
 /* painel das ferramentas: o número e as luzes no palco, como o visor de um pedal */
 .gf-painel{align-items:center;padding:22px 16px 20px;gap:14px}
 .gf-painel .gf-numero{color:var(--gf-cena-ink)}
 .gf-painel .gf-numero small{color:var(--gf-cena-muted)}
-.gf-pulsos li.gf-forte{width:20px;height:20px}
 
 /* braço */
 .gf-cena,.gf-figura,.gf-tab-pilha{background:radial-gradient(130% 90% at 50% 0%,var(--gf-cena-luz) 0%,var(--gf-cena) 62%);color:var(--gf-cena-ink);border-radius:var(--kf-r-cartao);box-shadow:inset 0 0 0 1px var(--gf-cena-linha)}
@@ -163,7 +158,7 @@ body.gf-interna .kf-nav{display:none}
 .gf-tab-ev.gf-on .gf-tab-col{fill:rgba(229,40,28,.18)}
 .gf-tab-ev.gf-on .gf-tab-fundo{fill:var(--gf-led)}
 .gf-tab-ev.gf-on .gf-tab-n{fill:#fff}
-.gf-ritmo,.gf-ritmo-o{fill:var(--gf-cena-muted)}
+.gf-ritmo{fill:var(--gf-cena-muted)}
 .gf-ritmo-h{stroke:var(--gf-cena-muted);stroke-width:1.4}
 .gf-ritmo-b{stroke:var(--gf-cena-muted);stroke-width:3}
 .gf-ritmo-f{fill:none;stroke:var(--gf-cena-muted);stroke-width:1.6;stroke-linecap:round}
@@ -201,31 +196,8 @@ body.gf-interna .kf-nav{display:none}
 .gf-passos b{display:block}
 .gf-tempo{font:900 56px/1 var(--kf-font-display);text-align:center;font-variant-numeric:tabular-nums;margin:0}
 
-/* afinador */
-.gf-ponteiro{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
-.gf-ponteiro .gf-esc{stroke:#55555F;stroke-width:2}
-.gf-ponteiro .gf-meio{stroke:var(--kf-ok);stroke-width:3}
-.gf-ponteiro .gf-agulha{stroke:var(--gf-vermelho);stroke-width:3.5;stroke-linecap:round;transition:transform .12s linear}
-.gf-ponteiro .gf-meio{stroke:#3DBE6E}
-.gf-ponteiro .gf-agulha{stroke:var(--gf-led)}
-.gf-ponteiro .gf-eixo{fill:var(--gf-cena-ink)}
-.gf-ponteiro-t{font:600 12px var(--kf-font);fill:var(--gf-cena-muted)}
-.gf-ponteiro.gf-parado .gf-agulha{stroke:#55555F}
-.gf-ponteiro.gf-certo .gf-agulha{stroke:#3DBE6E}
-@media (prefers-reduced-motion: reduce){.gf-ponteiro .gf-agulha{transition:none}}
 
 .gf-so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-/* a semana em barras (Início e Progresso) */
-.gf-semana{list-style:none;margin:0;padding:14px 12px 10px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;background:var(--kf-surface);border-radius:var(--kf-r-cartao);box-shadow:inset 0 0 0 1px var(--kf-line)}
-.gf-semana li{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
-.gf-semana-v{font:700 12px/1 var(--kf-font);color:var(--kf-ink);min-height:12px;font-variant-numeric:tabular-nums}
-.gf-semana-b{position:relative;width:100%;max-width:28px;height:64px;border-radius:7px;background:var(--kf-surface-2);overflow:hidden}
-.gf-semana-b i{position:absolute;left:0;right:0;bottom:0;background:var(--gf-vermelho);border-radius:7px 7px 0 0}
-.gf-semana-d{font:700 12px/1 var(--kf-font);color:var(--kf-muted)}
-.gf-semana .gf-hoje .gf-semana-d{color:var(--kf-ink)}
-.gf-semana .gf-hoje .gf-semana-b{box-shadow:inset 0 0 0 1.5px var(--kf-line-2)}
-.gf-semana .gf-futuro .gf-semana-b{opacity:.45}
 
 /* sessão de hoje: título de cada etapa e o botão de opções ao lado de cada treino */
 h3.gf-h3{font:800 var(--kf-t-cartao)/1.2 var(--kf-font-display);margin:4px 0 0;letter-spacing:.01em}
@@ -246,9 +218,6 @@ h3.gf-h3{font:800 var(--kf-t-cartao)/1.2 var(--kf-font-display);margin:4px 0 0;l
 .gf-agora-acoes > .kf-btn{flex:1 1 0;min-width:0}
 .gf-agora-acoes > .kf-comecar{flex:1.6 1 0;min-height:54px;font-size:18px}
 .gf-agora-acoes .kf-i{width:22px;height:22px}
-/* linhas com ícone (os três caminhos do Início) */
-.gf-linha-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--kf-accent-soft);color:var(--kf-accent-texto);flex:none}
-.gf-linha .gf-linha-ic .kf-i{width:22px;height:22px;color:inherit}
 /* treino: título com a estrela de favorito ao lado */
 .gf-treino-cab{display:flex;align-items:flex-start;gap:8px}
 .gf-treino-cab > .gf-pilha{flex:1;gap:4px}
@@ -261,8 +230,6 @@ h3.gf-h3{font:800 var(--kf-t-cartao)/1.2 var(--kf-font-display);margin:4px 0 0;l
 #fim:focus-visible .kf-faixa{box-shadow:0 0 0 2.5px var(--kf-focus)}
 /* fim do treino: "Ainda não" e "Saiu limpo" lado a lado, separados, para não tocar no errado */
 #fim .kf-faixa-acao{display:flex;flex-wrap:wrap;gap:8px}
-/* Tocar livre: as luzes do tempo em cima do braço */
-.gf-livre{align-items:stretch;gap:12px;padding-top:16px}
 
 /* ===== 0.9.0: Playlists, Escalas e Técnica ===== */
 .gf-esc-cab{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -352,3 +319,12 @@ span.gf-ficha{cursor:default}
 .gf-linha-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
 .gf-linha-topo > b{flex:1;min-width:0}
 .gf-linha-topo > .gf-et{margin-top:1px}
+
+/* 0.16.0: o Mais tem só os Ajustes; no computador o trilho já tem Ajustes no pé, então o Mais some dali */
+#kf-trilho-mais{display:none}
+/* 0.16.0: a playlist é tela principal e tem barra de ações (Colar músicas): no celular ela fica logo acima da barra de baixo */
+@media (max-width:1023.98px){
+  body:not(.gf-interna) .gf-acoes{bottom:calc(var(--kf-nav-h) + env(safe-area-inset-bottom,0px));padding-bottom:26px}
+  body:not(.gf-interna):has(#acoes:not([hidden])) main#tela{padding-bottom:calc(var(--kf-nav-h) + 126px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:1024px){body:has(#acoes:not([hidden])) main#tela{padding-bottom:110px}}

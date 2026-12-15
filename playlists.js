@@ -62,31 +62,20 @@ const PLAYLISTS = (() => {
     <textarea id="${id}" class="kf-entrada gf-colar" rows="7" placeholder="Uma por linha, assim:&#10;Aces High - Iron Maiden&#10;Still Loving You - Scorpions"></textarea>
     <p class="kf-ajuda">Uma música por linha: o nome, um traço e a banda.</p></div>`;
 
-  function nova() {
-    KitFacil.dialogo.abrir({ titulo: 'Nova playlist', nome: 'nova-playlist',
-      corpo: `<div class="gf-pilha"><div class="gf-campo"><label class="kf-rotulo" for="pl-nome">Nome</label><input id="pl-nome" class="kf-entrada" maxlength="60" placeholder="Por exemplo: Para aprender"></div>
-        ${campoMusicas('pl-musicas', 'Músicas')}
-        <div class="gf-campo"><label class="kf-rotulo" for="pl-link">Link da playlist original</label><input id="pl-link" class="kf-entrada" type="url" inputmode="url" placeholder="https://music.youtube.com/playlist?list=…"></div></div>`,
-      pe: '<button type="button" class="kf-btn kf-sec" data-kf-fechar>Cancelar</button><button type="button" class="kf-btn kf-pri" id="pl-criar">Criar playlist</button>',
-      aoMontar: d => { $('#pl-criar', d).onclick = () => {
-        const nome = $('#pl-nome', d).value.trim(), link = $('#pl-link', d).value.trim();
-        if (!nome) { $('#pl-nome', d).setAttribute('aria-invalid', 'true'); KitFacil.avisar('Dê um nome à playlist.'); return; }
-        if (link && !linkValido(link)) { KitFacil.avisar('O link precisa começar com https://.'); return; }
-        const l = DADOS.salvarLista({ id: novoId(), nome: nome.slice(0, 60), url: link, musicas: ler($('#pl-musicas', d).value), criada: agora() });
-        KitFacil.dialogo.fechar(true); APP.ir('playlist/' + l.id);
-      }; } });
-  }
   function colar(l) {
     KitFacil.dialogo.abrir({ titulo: 'Colar músicas', sub: l.nome, nome: 'colar-musicas',
       corpo: campoMusicas('pl-colar', 'Músicas'),
       pe: '<button type="button" class="kf-btn kf-sec" data-kf-fechar>Cancelar</button><button type="button" class="kf-btn kf-pri" id="pl-add">Adicionar</button>',
       aoMontar: d => { $('#pl-add', d).onclick = () => {
-        const novas = ler($('#pl-colar', d).value);
-        if (!novas.length) { KitFacil.avisar('Cole pelo menos uma música.'); return; }
+        const lidas = ler($('#pl-colar', d).value);
+        if (!lidas.length) { KitFacil.avisar('Cole pelo menos uma música.'); return; }
+        // uma playlist só (0.16.0): a música que já está nela não entra de novo
+        const tem = new Set((l.musicas || []).map(DADOS.chaveMusica)), novas = lidas.filter(m => { const k = DADOS.chaveMusica(m); if (tem.has(k)) return false; tem.add(k); return true; });
+        if (!novas.length) { KitFacil.avisar(lidas.length === 1 ? 'Essa música já está na playlist.' : 'Essas músicas já estão na playlist.'); return; }
         l.musicas = [...(l.musicas || []), ...novas]; DADOS.salvarLista(l); KitFacil.dialogo.fechar(true);
         limparFiltros(); APP.redesenhar();
         KitFacil.destacar($(`[data-musica="${novas[0].id}"]`)); // a tela rola até a primeira nova e ela pisca (Anexos, Art. 72)
-        KitFacil.avisar(`${plural(novas.length, 'música adicionada', 'músicas adicionadas')}.`);
+        KitFacil.avisar(`${plural(novas.length, 'música adicionada', 'músicas adicionadas')}${novas.length < lidas.length ? `; ${plural(lidas.length - novas.length, 'já estava', 'já estavam')} na playlist` : ''}.`);
       }; } });
   }
   /* afinação da música (0.15.0): as de costume no rock e no metal; "Outra" para o resto, com o detalhe na anotação */
@@ -128,7 +117,7 @@ const PLAYLISTS = (() => {
   }
   function opcoes(l) {
     KitFacil.dialogo.abrir({ titulo: l.nome, sub: 'Playlist', classe: 'kf-curto', nome: 'playlist-mais',
-      corpo: `<ul class="kf-mais-lista">${[['renomear', 'Renomear e mudar o link'], ['apagar', 'Apagar a playlist']].map(([a, t]) => `<li><button type="button" class="kf-aj-item" data-pl="${a}"><span class="kf-aj-tx"><b>${t}</b></span></button></li>`).join('')}</ul>`,
+      corpo: `<ul class="kf-mais-lista">${[['renomear', 'Renomear e mudar o link']].map(([a, t]) => `<li><button type="button" class="kf-aj-item" data-pl="${a}"><span class="kf-aj-tx"><b>${t}</b></span></button></li>`).join('')}</ul>`,
       aoMontar: d => d.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => {
         const a = b.dataset.pl;
         if (a === 'apagar') { KitFacil.dialogo.confirmar({ titulo: 'Apagar a playlist?', texto: `"${l.nome}" e as ${plural((l.musicas || []).length, 'música', 'músicas')} dela saem deste aparelho e da nuvem. Não dá para desfazer.`, ok: 'Apagar', perigo: true,
@@ -146,22 +135,13 @@ const PLAYLISTS = (() => {
       }) });
   }
 
+  /* 0.16.0: uma playlist só (DADOS.UNICA), que é a própria tela principal; o endereço antigo playlist/<id> leva a ela */
+  const UNICA = () => DADOS.lista(DADOS.UNICA);
   TELAS.playlists = {
-    titulo: 'Playlists', principal: true,
-    sub: 'As suas listas de músicas, com um toque para ouvir e para ver a tablatura.',
+    principal: true, titulo: 'Playlist',
+    sub: 'Todas as suas músicas numa lista só.',
     html() {
-      const L = DADOS.listas(), criar = KitFacil.ui.adicionar({ rotulo: 'Nova playlist', attrs: 'data-nova-lista' });
-      return L.length ? `<ul class="gf-lista" id="lista-playlists">${L.map(l => `<li><button type="button" class="gf-linha" data-ir="playlist/${esc(l.id)}"><span class="gf-linha-tx"><b>${esc(l.nome)}</b><small>${esc(resumo(l))}</small></span>${ICONE.seta}</button></li>`).join('')}</ul>${criar}`
-        : KitFacil.ui.vazio({ titulo: 'Nenhuma playlist ainda', texto: 'Toque em <b>Nova playlist</b> e cole as suas músicas, uma por linha. Cada música abre no YouTube Music e no Songsterr.' }) + criar;
-    },
-    ligar(r) { r.querySelectorAll('[data-nova-lista]').forEach(b => b.onclick = nova); },
-  };
-
-  TELAS.playlist = {
-    principal: false,
-    titulo: ([id]) => { const l = DADOS.lista(id); return l ? l.nome : 'Playlist'; },
-    html([id]) {
-      const l = DADOS.lista(id);
+      const l = UNICA();
       if (!l) return KitFacil.ui.vazio({ titulo: 'Playlist não encontrada', texto: 'Ela pode ter sido apagada em outro aparelho.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="playlists">Ver as playlists</button>' });
       const ms = l.musicas || [], { vis, contagem } = visiveis(ms), filtrando = !!(FILTRO_PL.sit || FILTRO_PL.banda !== '' || FILTRO_PL.q.trim());
       const limpar = '<button type="button" class="kf-btn kf-sec kf-p" data-limpar-filtros>Limpar filtros</button>';
@@ -186,8 +166,8 @@ const PLAYLISTS = (() => {
         ${filtros}
         ${lista}`;
     },
-    ligar(r, [id]) {
-      const l = DADOS.lista(id); if (!l) return;
+    ligar(r) {
+      const l = UNICA(); if (!l) return;
       r.querySelectorAll('[data-seg-pl-sit]').forEach(b => b.onclick = () => mudarVista(() => { FILTRO_PL.sit = b.dataset.segPlSit; }));
       r.querySelectorAll('[data-limpar-filtros]').forEach(b => b.onclick = () => mudarVista(limparFiltros));
       r.querySelectorAll('[data-pl-filtros]').forEach(b => b.onclick = () => { FILTRO_PL.aberto = !FILTRO_PL.aberto; APP.redesenhar({ foco: '[data-pl-filtros]' }); });
@@ -199,12 +179,12 @@ const PLAYLISTS = (() => {
       r.querySelectorAll('[data-musica]').forEach(b => b.onclick = () => musica(l, b.dataset.musica));
     },
     preparar(args, novo) { if (novo) { limparFiltros(); FILTRO_PL.aberto = false; animarLista = false; } },
-    acoes([id]) {
-      if (!DADOS.lista(id)) return '';
+    acoes() {
+      if (!UNICA()) return '';
       return `<button type="button" class="kf-btn kf-sec gf-icone" data-acao="opcoes" aria-label="Opções da playlist">${ICONE.reticencias}</button>
         <button type="button" class="kf-btn kf-pri" data-acao="colar">${ICONE.mais}Colar músicas</button>`;
     },
-    acao(nome, [id]) { const l = DADOS.lista(id); if (!l) return; if (nome === 'colar') colar(l); if (nome === 'opcoes') opcoes(l); },
+    acao(nome) { const l = UNICA(); if (!l) return; if (nome === 'colar') colar(l); if (nome === 'opcoes') opcoes(l); },
   };
   return { ler, linkOuvir, linkTab, visiveis };
 })();

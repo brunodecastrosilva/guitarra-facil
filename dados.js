@@ -130,7 +130,7 @@ const DADOS = (() => {
   function buscar(id) {
     if (!id) return null;
     if (id.startsWith('b-')) return BIBLIOTECA.comoExercicio(id.slice(2));
-    if (id.startsWith('i-')) { const i = db.ideias[id.slice(2)]; return i ? ESTUDIO.comoExercicio(i) : null; }
+    if (id.startsWith('i-')) return null; // as ideias saíram com o Estúdio na 0.16.0 (os dados ficam guardados)
     return CATALOGO.porId(id);
   }
 
@@ -169,6 +169,36 @@ const DADOS = (() => {
     salvar(); return true;
   }
 
+  /* 0.16.0 (pedido do Bruno: "Eu quero todas as músicas em uma única playlist"): o app tem uma playlist só, UNICA.
+     Qualquer outra (a 384, a AKD, a Metal, as coladas antes e as que chegarem da nuvem de um aparelho ainda antigo) entra
+     nela e sai, com marca de exclusão. A mesma música (nome e banda, sem diferença de acento nem de maiúscula) fica uma
+     vez só: vale a situação escolhida (qualquer uma antes de Não quero), a primeira afinação informada e as anotações
+     juntas. A junção leva a data mais recente das playlists juntadas: entre dois aparelhos, vence o que tinha a mudança
+     mais nova, e a feita só de playlists que vieram no app guarda a data antiga (a apresentação continua para quem chega). */
+  const UNICA = 'pl-todas', ORDEM_JUNTAR = ['pl-384', 'pl-akd', 'pl-metal'];
+  const chaveMusica = m => [m.titulo, m.banda].map(x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()).join('|');
+  function juntarListas() {
+    const outras = Object.values(db.listas).filter(l => l.id !== UNICA)
+      .sort((a, b) => (ORDEM_JUNTAR.indexOf(a.id) + 1 || 99) - (ORDEM_JUNTAR.indexOf(b.id) + 1 || 99) || (a.criada || 0) - (b.criada || 0));
+    const u = db.listas[UNICA];
+    if (!outras.length && u) return false;
+    const base = u ? [u] : [], fontes = [...base, ...outras];
+    const mapa = new Map();
+    fontes.forEach(l => (l.musicas || []).forEach(m => {
+      const k = chaveMusica(m), x = mapa.get(k);
+      if (!x) { mapa.set(k, { ...m }); return; }
+      if (x.sit === 'nao' && m.sit !== 'nao') x.sit = m.sit;
+      if (!x.afin && m.afin) x.afin = m.afin;
+      if (m.nota && !String(x.nota || '').includes(m.nota)) x.nota = [x.nota, m.nota].filter(Boolean).join(' · ').slice(0, 140);
+    }));
+    db.listas[UNICA] = { id: UNICA, nome: u ? u.nome : 'Minha playlist', url: u ? u.url || '' : '', criada: Math.min(...fontes.map(l => l.criada || SEMENTE_T), SEMENTE_T),
+      t: Math.max(SEMENTE_T, ...fontes.map(l => l.t || 0)), musicas: [...mapa.values()] };
+    delete db.del['listas:' + UNICA];
+    const t = agora();
+    outras.forEach(l => { delete db.listas[l.id]; db.del['listas:' + l.id] = t; });
+    salvar(); return true;
+  }
+
   /* ---------- sincronização: junção registro a registro, a mudança mais recente vence ---------- */
   const pacote = () => ({ v: 1, pratica: db.pratica, fav: db.fav, ideias: db.ideias, andamento: db.andamento, listas: db.listas, perfil: db.perfil, del: db.del });
   function aplicar(remoto) {
@@ -184,6 +214,7 @@ const DADOS = (() => {
       Object.keys(db[c]).forEach(id => { const tDel = db.del[c + ':' + id]; if (tDel && tDel >= (db[c][id].t || 0)) delete db[c][id]; });
     });
     if ((r.perfil.t || 0) > (db.perfil.t || 0)) db.perfil = r.perfil;
+    if (Object.keys(db.listas).some(id => id !== UNICA) || !db.listas[UNICA]) juntarListas(); // a nuvem trouxe outra playlist: entra na única
     const mudou = antes !== KitFacil.canon(pacote());
     if (mudou) gravarLS(CHAVE, db);
     return mudou;
@@ -196,6 +227,6 @@ const DADOS = (() => {
   const temDados = () => Object.keys(db.pratica).length > 0 || Object.keys(db.ideias).length > 0 || Object.keys(db.fav).length > 0 || Object.values(db.listas).some(l => l.t !== SEMENTE_T);
 
   return { PREFIXO, perfil, mudarPerfil, aparelho, mudarAparelho, registrarPratica, marcarLimpo, praticas, andamento, guardarAndamento,
-    estadoEx, semana, sequencia, competencias, buscar, favorito, alternarFavorito, favoritos, ideias, ideia, salvarIdeia, apagarIdeia, listas, lista, salvarLista, apagarLista, semearLista,
+    estadoEx, semana, sequencia, competencias, buscar, favorito, alternarFavorito, favoritos, ideias, ideia, salvarIdeia, apagarIdeia, listas, lista, salvarLista, apagarLista, semearLista, juntarListas, chaveMusica, UNICA,
     pacote, aplicar, igual, copia, restaurar, temDados, demo, lerLS, gravarLS, set aoMudar(f) { aoMudar = f; } };
 })();

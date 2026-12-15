@@ -4,8 +4,8 @@ import { mkdir } from 'node:fs/promises';
 import { preparar, aparelho, RAIZ } from '../comum/testes/ambiente.mjs';
 
 const SAIDA = RAIZ + '/revisao-visual/';
-const TELAS = [[360, 740], [390, 844], [820, 1180], [1440, 900]];
-const ROTAS = ['inicio', 'treinos', 'explorar', 'mais', 'livre', 'afinador', 'metronomo', 'progresso', 'ajustes', 'sessao', 'treino/0004', 'treino/0030', 'treino/b-greensleeves'];
+const TELAS = [[390, 844], [1440, 900]];
+const ROTAS = ['playlists', 'escalas', 'tecnica', 'tec/palhetada', 'mais', 'ajustes', 'sessao', 'treino/0030'];
 
 await mkdir(SAIDA, { recursive: true });
 const amb = await preparar();

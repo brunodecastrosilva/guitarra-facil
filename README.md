@@ -6,7 +6,7 @@ Display. Ideia visual (0.7.0): o palco, um fundo escuro igual nos dois temas ond
 painel das ferramentas, com a nota que soa acesa em vermelho. Cor de começar: a da válvula acesa, `#FF9A3C` com texto
 `#1E1206`. O Aquecer, no centro da barra de baixo, começa o aquecimento de hoje com um toque.
 
-**Fase de testes** · versão 0.15.0 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
+**Fase de testes** · versão 0.16.0 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
 
 O app faz parte do Projeto Fácil. O [Código do Projeto Fácil](comum/CODIGO.md) e os [Anexos](comum/ANEXOS.md) têm
 precedência sobre este README.
@@ -15,25 +15,20 @@ precedência sobre este README.
 
 | Navegação | Tela | Para quê |
 |---|---|---|
-| Barra de baixo | Playlists | as playlists da pessoa (o app abre aqui); nova playlist colando as músicas, uma por linha |
-| Barra de baixo | Escalas | 57 escalas em oito grupos, em 12 tons, no braço inteiro; fórmula, notas, acordes, parentes, Ouvir, Improvisar com bateria, busca e Montar a sua |
+| Barra de baixo | Playlist | todas as músicas da pessoa numa playlist só (o app abre aqui), com busca, filtros, ordem, situação, afinação e anotação; cada música abre Ouvir (YouTube Music) e Tablatura (Songsterr); Colar músicas e Renomear |
+| Barra de baixo | Escalas | 57 escalas em oito grupos, em 12 tons, no braço inteiro; fórmula, notas, acordes, parentes, Ouvir, busca e Montar a sua |
 | Barra de baixo, no centro | Aquecer | começa o aquecimento de hoje de qualquer tela (no computador, "Aquecer agora" no alto do trilho) |
 | Barra de baixo | Técnica | o aquecimento de hoje e as técnicas, cada uma com o recorde limpo |
-| Barra de baixo | Mais | Explorar, Tocar livre, Todos os treinos, Afinador, Metrônomo, Progresso e Ajustes, nessa ordem |
-| Mais | Explorar | o braço como laboratório: Acordes (formas e janela de cada acorde), Notas (e intervalos) e Montar |
-| Mais | Todos os treinos | Exercícios (busca e nível), Músicas (domínio público e riffs originais) e Ideias |
-| Mais | Afinador, Metrônomo | ferramentas |
-| Mais | Progresso | semana, competências, histórico e metas |
+| Barra de baixo | Mais | só os Ajustes (desde a 0.16.0) |
 | Mais | Ajustes | as oito guias comuns e a guia própria Prática |
-| Interna | Playlist | as músicas, com filtro por situação; cada música abre Ouvir (YouTube Music), Tablatura (Songsterr), situação e anotação; Colar músicas e opções (renomear, embaralhar, apagar) |
 | Interna | Técnica (uma) | recorde, evolução das últimas 8 semanas e os exercícios por nível |
 | Interna | Treino | o palco (tablatura que corre, braço em pista, andamento), as Partes (cada parte desenhada, com ouvir) e o fim na própria tela (saiu limpo?, subir 5 bpm, Próximo) |
 | Interna | Aquecimento de hoje | o preparo e os treinos, editáveis, o tempo disponível (5 a 20 min) e o Começar no pé |
-| Interna | Tocar livre | bateria e escala no braço, para improvisar |
-| Interna | Ideia | o editor de ideias (o antigo Estúdio) |
 
-Endereços de telas que saíram levam ao lugar novo: `#/inicio` a Técnica, `#/biblioteca` e `#/estudio` a Todos os
-treinos (Músicas e Ideias), `#/acordes` ao Explorar (Acordes) e `#/bateria` ao Tocar livre.
+Na 0.16.0 saíram, a pedido do Bruno, Explorar, Tocar livre, Todos os treinos (com as Ideias), Afinador, Metrônomo e
+Progresso. Os endereços antigos levam ao lugar novo: `#/explorar`, `#/livre`, `#/acordes` e `#/bateria` às Escalas;
+`#/inicio`, `#/treinos`, `#/ideia`, `#/progresso`, `#/biblioteca` e `#/estudio` à Técnica; `#/afinador`,
+`#/metronomo` e `#/playlist/…` à Playlist. As ideias e as metas já gravadas continuam nos dados (e na sincronização).
 
 Nas telas internas, a barra de cima tem voltar, título, nuvem e balão, e as ações ficam na barra de baixo da tela, no
 lugar da navegação (Código, Arts. 58 e 64).
@@ -56,7 +51,6 @@ Três estados da prática, sempre separados: **praticado** (o app registra o tem
 | Treinos registrados, andamentos, favoritos, ideias, metas e ajustes de prática | Neste aparelho (`guitarrafacil.db`) |
 | Os mesmos dados, com a sincronização ligada | Gist secreto da própria pessoa, criptografado no aparelho |
 | Volumes e sessão do dia | Só neste aparelho (`guitarrafacil.aparelho`) |
-| Afinador | Som analisado na memória; nada é gravado nem enviado |
 
 ## Desenvolvimento
 
@@ -64,7 +58,8 @@ Três estados da prática, sempre separados: **praticado** (o app registra o tem
 npm install
 npm start          # http://localhost:8080/guitarra-facil/
 npm run verificar  # padrão do Código
-npm test           # testes do Kit e do app, sem internet
+npm test           # testes do app e de acessibilidade, em paralelo, sem internet (cerca de 1 minuto)
+npm run testar-kit # testes do Kit (comum/), que rodam a cada envio no Conta Fácil
 ```
 
 Não há etapa de build: HTML, CSS e JavaScript clássicos, carregados em ordem pelo `index.html`.

@@ -99,7 +99,7 @@ const ESCALAS_TELA = (() => {
       return `<section class="gf-cena gf-esc" aria-labelledby="h-esc">
           <div class="gf-esc-cab"><h2 class="gf-h" id="h-esc">${esc(titulo(es))}</h2><p class="gf-apoio">${esc(grupoDe(es))}</p></div>
           <figure class="gf-figura" id="esc-braco">${DESENHO.braco({ de, ate, notas: notasDoBraco(es), canhoto: canhoto(), interativo: true, afin: afin(), notacao: notacao(), larg: 52, esp: 28, rotulo: `Braço com ${titulo(es)}, ${nomeR.toLowerCase()}: toque numa casa para ouvir a nota` })}</figure>
-          <div class="gf-esc-acoes"><button type="button" class="kf-btn kf-sec" id="esc-improvisar">${ICONE.bateria}Improvisar com bateria</button><button type="button" class="kf-btn kf-comecar" id="esc-ouvir">${ICONE.play}Ouvir</button></div>
+          <div class="gf-esc-acoes"><button type="button" class="kf-btn kf-comecar" id="esc-ouvir">${ICONE.play}Ouvir</button></div>
         </section>
         <div class="gf-esc-ctl">
           ${escolhaHTML('esc-tom', 'Tom', TEORIA.NOMES.map((n, i) => [i, TEORIA.nome(i, notacao())]), E.raiz)}
@@ -133,12 +133,6 @@ const ESCALAS_TELA = (() => {
       r.querySelectorAll('[data-acorde]').forEach(b => b.onclick = () => abrirAcorde(b.dataset.acorde));
       const ouvir = $('#esc-ouvir', r);
       if (ouvir) ouvir.onclick = () => TOCADOR.tocar({ evs: evsDaEscala(atual()), bpm: 110, compasso: 4, afin: afin(), voltas: 1 });
-      const imp = $('#esc-improvisar', r);
-      if (imp) imp.onclick = () => {
-        const es = atual();
-        if (es.id === 'sua') { KitFacil.avisar('O Tocar livre usa as escalas do catálogo. Escolha uma escala da lista.'); return; }
-        LIVRE.raiz = E.raiz; LIVRE.escala = es.id; APP.ir('livre');
-      };
       const tocar = a => TOCADOR.soar(+a.dataset.c, +a.dataset.k, afin());
       const fig = $('#esc-braco', r);
       fig.addEventListener('click', e => { const a = e.target.closest('.gf-alvo'); if (a) tocar(a); });

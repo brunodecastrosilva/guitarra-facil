@@ -8,19 +8,23 @@ permissions:
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # o Chrome que já vem na máquina do GitHub: sem baixar navegador a cada execução (0.16.0)
       - run: npm install --ignore-scripts --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
       - run: npm run verificar
       - run: npm test
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
       - name: Registrar telas para revisão visual
         if: always()
         run: node tests/visual.mjs
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -3,6 +3,27 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.16.0 · 2026-12-15
+
+Pedidos do Bruno: "Tudo isso pode sumir. Eu não uso. Eu quero todas as músicas em uma única playlist." (sobre a tela
+Mais) e "Faça um retrofit do código e otimize as runs."
+
+- **Saíram** Explorar, Tocar livre, Todos os treinos (com as Ideias), Afinador, Metrônomo e Progresso, e o botão
+  Improvisar com bateria das Escalas. O Mais ficou só com os Ajustes (a tela continua, pelo Anexo, Art. 60, II); no
+  computador, o Mais some do trilho, que já tem Ajustes. Endereços antigos levam ao lugar novo.
+- **Uma playlist só:** as playlists 384, AKD, Metal e qualquer outra (inclusive as que chegarem da nuvem de um
+  aparelho ainda antigo) viram a "Minha playlist", com 589 músicas que vêm no app. Música repetida (mesmo nome e banda,
+  sem diferença de acento e maiúscula) fica uma vez: vale a situação escolhida, a primeira afinação e as anotações
+  juntas. A junção leva a data mais recente das playlists juntadas. A playlist é a própria tela principal (nav
+  "Playlist"); não há mais Nova playlist nem Apagar. Colar músicas pula as que já estão.
+- **Retrofit:** apagados `explorar.js`, `ferramentas.js` e `estudio.js`, as telas Todos os treinos e Progresso de
+  `telas.js`, a função de nova playlist e 29 regras de CSS sem uso. Os dados de ideias e metas continuam gravados.
+- **Testes:** de 36 testes do app num arquivo para 25 em três arquivos que rodam em paralelo (`tests/moldura`,
+  `tests/pratica`, `tests/playlist`), mais os de acessibilidade. Os 59 testes do Kit saíram do `npm test` deste app
+  (`npm run testar-kit`; rodam a cada envio no Conta Fácil, que tem o mesmo `comum/`). No GitHub, o navegador da
+  máquina é usado em vez de baixar o Chromium a cada execução, e a revisão visual tira 2 larguras em vez de 4.
+  Aqui, a bateria caiu de cerca de 10 minutos para cerca de 1.
+
 ## 0.15.0 · 2026-12-15
 
 Pedido do Bruno: "eu quero poder colocar a afinação da música. Além disso, eu quero que inclua todas as músicas" das três playlists dele no YouTube Music.

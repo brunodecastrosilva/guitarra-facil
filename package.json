@@ -1,14 +1,15 @@
 {
   "name": "guitarra-facil",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "Guitarra Fácil: as suas playlists, todas as escalas e a técnica em dia, na guitarra.",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node comum/servidor.mjs",
-    "test": "node comum/testar.mjs",
+    "test": "node --test --test-concurrency=3 --test-force-exit tests/*.test.mjs comum/testes/acessibilidade.test.mjs",
     "verificar": "node comum/verificar.mjs",
-    "testar-regras": "node comum/testar-regras.mjs"
+    "testar-regras": "node comum/testar-regras.mjs",
+    "testar-kit": "node --test --test-force-exit comum/testes/kit.test.mjs"
   },
   "devDependencies": {
     "playwright": "^1.49.0",

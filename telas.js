@@ -39,22 +39,6 @@ const escolhaHTML = (id, rotulo, opcoes, atual) => `<div class="gf-campo"><label
   `<option value="${esc(v)}" ${String(v) === String(atual) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
 const minTxt = seg => { if (seg > 0 && seg < 59.5) return `${Math.round(seg)} s`; const m = Math.round(seg / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
 
-/* a semana em barras, de segunda a domingo: a altura é o tempo tocado no dia; hoje fica marcado */
-function semanaHTML() {
-  const ps = DADOS.praticas(), ini = inicioSemana(), hoje = hojeISO(), meta = DADOS.perfil().metaSemana;
-  const dias = Array.from({ length: 7 }, (x, i) => {
-    const t = ini + i * 864e5, iso = hojeISO(t);
-    return { iso, t, seg: ps.filter(q => hojeISO(q.em) === iso).reduce((a, q) => a + q.seg, 0) };
-  });
-  const teto = Math.max(...dias.map(d => d.seg), meta * 60 / 5);
-  return `<ol class="gf-semana">${dias.map(d => {
-    const nome = new Date(d.t).toLocaleDateString('pt-BR', { weekday: 'long' }), alt = d.seg ? Math.max(6, Math.round(d.seg / teto * 100)) : 0;
-    return `<li class="${d.iso === hoje ? 'gf-hoje' : ''}${d.iso > hoje ? ' gf-futuro' : ''}"><span class="gf-so-leitor">${esc(nome)}: ${d.seg ? minTxt(d.seg) : 'sem treino'}</span>
-      <span class="gf-semana-v" aria-hidden="true">${d.seg ? esc(String(Math.max(1, Math.round(d.seg / 60)))) : ''}</span>
-      <span class="gf-semana-b" aria-hidden="true"><i style="height:${alt}%"></i></span><span class="gf-semana-d" aria-hidden="true">${esc(nome[0].toUpperCase())}</span></li>`;
-  }).join('')}</ol>`;
-}
-
 /* ---------- aquecimento de hoje (desde a 0.9.0; antes, a sessão de cinco etapas) ----------
    Um preparo do corpo e treinos curtos de dedos, palhetada, ligados e ritmo, revezados, dentro do tempo escolhido
    (5, 10, 15 ou 20 minutos; 10 de fábrica). Muda de um dia para o outro e se monta sozinho ao abrir o app. */
@@ -147,55 +131,6 @@ const AGORA = (() => {
   return { sessao, atual, posicao, proximo, feito, tocar, outro, comSom };
 })();
 
-const linhaIr = (attrs, ic, titulo, sub) => `<li><button type="button" class="gf-linha" ${attrs}><span class="gf-linha-ic">${ic}</span><span class="gf-linha-tx"><b>${esc(titulo)}</b><small>${esc(sub)}</small></span>${ICONE.seta}</button></li>`;
-
-/* ================= Treinos: exercícios, músicas e ideias ================= */
-/* três guias; os favoritos de cada uma ficam no alto dela. Competência só chega pelo Progresso (uma faixa mostra o filtro) */
-const FILTRO = { texto: '', nivel: '', competencia: '', aba: 'exercicios', mostrar: 30 };
-const favoritosDe = filtro => DADOS.favoritos().map(DADOS.buscar).filter(e => e && filtro(e));
-const secaoFavoritos = lista => lista.length ? `<section class="gf-pilha" aria-labelledby="h-fav"><h2 class="gf-h" id="h-fav">Favoritos</h2>
-  <ul class="gf-lista">${lista.map(e => linhaEx(e, { titulo: e.num ? undefined : e.nome })).join('')}</ul></section>` : '';
-TELAS.treinos = {
-  titulo: 'Todos os treinos', principal: true,
-  sub: 'Os exercícios, as músicas de domínio público e as suas ideias.',
-  html() {
-    const abas = KitFacil.ui.abas({ itens: [['exercicios', 'Exercícios'], ['musicas', 'Músicas'], ['ideias', 'Ideias']], atual: FILTRO.aba, rotulo: 'Partes de Treinos', dado: 'aba-treinos' });
-    if (FILTRO.aba === 'musicas') {
-      const lista = (origem, titulo, apoio) => {
-        const obras = BIBLIOTECA.OBRAS.filter(o => o.origem === origem).map(o => BIBLIOTECA.comoExercicio(o.id));
-        return `<section class="gf-pilha" aria-labelledby="h-${origem}"><h2 class="gf-h" id="h-${origem}">${titulo}</h2><p class="gf-apoio">${apoio}</p>
-          <ul class="gf-lista">${obras.map(e => linhaEx(e, { titulo: e.nome })).join('')}</ul></section>`;
-      };
-      return `${abas}${secaoFavoritos(favoritosDe(e => e.familia === 'biblioteca'))}
-        ${lista('dominio', 'Domínio público', 'Temas de compositores e canções tradicionais, livres para tocar.')}
-        ${lista('original', 'Riffs originais', 'Riffs criados para o app, cada um para uma técnica.')}
-        ${KitFacil.ui.faixa({ tipo: 'dica', html: 'Tirou uma música de ouvido? Escreva em Ideias, só para você.', acao: '<button type="button" class="kf-btn kf-sec" data-ir-aba="ideias">Ir para Ideias</button>' })}`;
-    }
-    if (FILTRO.aba === 'ideias') return abas + ESTUDIO.listaHTML();
-    const todos = CATALOGO.filtrar(FILTRO);
-    return `${abas}${FILTRO.texto || FILTRO.nivel || FILTRO.competencia ? '' : secaoFavoritos(favoritosDe(e => e.num))}
-      <div class="gf-pilha">
-        <div class="gf-campo"><label class="kf-rotulo" for="busca">Buscar</label><input id="busca" class="kf-entrada" type="search" placeholder="Número ou objetivo, por exemplo: 0030 ou escala" value="${esc(FILTRO.texto)}" autocomplete="off"></div>
-        ${segmento('nivel', 'Nível', [['', 'Todos'], [1, 'Iniciante'], [2, 'Interm.', 'Intermediário'], [3, 'Avançado']], FILTRO.nivel)}
-        ${FILTRO.competencia ? KitFacil.ui.faixa({ tipo: 'info', html: `Só os exercícios de ${esc(CATALOGO.nomeCompetencia(FILTRO.competencia).toLowerCase())}.`, acao: '<button type="button" class="kf-btn kf-sec" id="todas-comp">Mostrar todos</button>' }) : ''}
-        <p class="gf-apoio" role="status">${plural(todos.length, 'exercício encontrado', 'exercícios encontrados')}</p>
-      </div>
-      ${todos.length ? `<ul class="gf-lista" id="lista-treinos">${todos.slice(0, FILTRO.mostrar).map(e => linhaEx(e)).join('')}</ul>
-        ${todos.length > FILTRO.mostrar ? '<button type="button" class="kf-btn kf-sec" id="mais-treinos">Mostrar mais</button>' : ''}`
-        : KitFacil.ui.vazio({ titulo: 'Nenhum exercício com essa busca', texto: 'Apague a busca ou escolha outro nível.' })}`;
-  },
-  ligar(r) {
-    const re = foco => { FILTRO.mostrar = 30; APP.redesenhar({ foco }); };
-    r.querySelectorAll('[data-aba-treinos]').forEach(b => b.onclick = () => { FILTRO.aba = b.dataset.abaTreinos; APP.redesenhar(); });
-    r.querySelectorAll('[data-ir-aba]').forEach(b => b.onclick = () => { FILTRO.aba = b.dataset.irAba; APP.redesenhar(); window.scrollTo(0, 0); });
-    const busca = $('#busca', r);
-    if (busca) { let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { FILTRO.texto = busca.value; re('#busca'); }, 250); }; }
-    r.querySelectorAll('[data-seg-nivel]').forEach(b => b.onclick = () => { FILTRO.nivel = b.dataset.segNivel; re(); });
-    const tc = $('#todas-comp', r); if (tc) tc.onclick = () => { FILTRO.competencia = ''; re(); };
-    const mais = $('#mais-treinos', r); if (mais) mais.onclick = () => { FILTRO.mostrar += 30; APP.redesenhar(); };
-  },
-};
-
 /* ---------- janela de um acorde (Explorar → Acordes) ---------- */
 function nomeAcorde(f) { const t = TEORIA.tipoAcorde(f.tipo); return `${TEORIA.nome(f.raiz, { bemol: TEORIA.usaBemol(f.raiz, f.tipo === 'menor') })} ${t.nome}`; }
 function abrirAcorde(id) {
@@ -213,48 +148,3 @@ function abrirAcorde(id) {
     pe: '<button type="button" class="kf-btn kf-pri" data-ouvir>Ouvir</button>',
     aoMontar: d => { $('[data-ouvir]', d).onclick = () => TOCADOR.rasgar(f.notas, afin()); } });
 }
-
-/* ================= Progresso ================= */
-let ABA_PROG = 'semana';
-TELAS.progresso = {
-  titulo: 'Progresso', principal: true,
-  sub: 'O que você praticou e o que marcou como limpo.',
-  html() {
-    const p = DADOS.perfil(), ps = DADOS.praticas();
-    const aviso = KitFacil.ui.faixa({ tipo: 'info', html: 'O app registra o tempo que você toca e o que você marca como limpo. Ele não ouve nem avalia a sua execução.' });
-    let corpo = '';
-    if (ABA_PROG === 'semana') {
-      const sem = DADOS.semana();
-      corpo = `${semanaHTML()}${dados([['Tempo tocado', `${minTxt(sem.seg)} de ${p.metaSemana} min`], ['Dias com treino', `${sem.dias} de 7`], ['Dias seguidos', plural(DADOS.sequencia(), 'dia', 'dias')], ['Treinos', String(sem.treinos)], ['Saíram limpos', String(sem.limpos)]])}`;
-    } else if (ABA_PROG === 'competencias') {
-      const c = DADOS.competencias();
-      corpo = `<ul class="gf-lista">${CATALOGO.COMPETENCIAS.map(([id, nome]) => {
-        const x = c[id];
-        return `<li><button type="button" class="gf-linha" data-comp="${id}"><span class="gf-linha-tx"><b>${esc(nome)}</b><small>${x.treinos ? `${minTxt(x.seg)} praticados · ${plural(x.limpos, 'treino limpo', 'treinos limpos')}` : 'Ainda não praticada'}</small></span>${ICONE.seta}</button></li>`;
-      }).join('')}</ul>`;
-    } else if (ABA_PROG === 'historico') {
-      const vis = ps.filter(q => DADOS.buscar(q.ex));
-      corpo = vis.length ? `<ul class="gf-lista">${vis.slice(0, 60).map(q => {
-        const ex = DADOS.buscar(q.ex);
-        const marca = q.limpo === true ? 'Saiu limpo' : q.limpo === false ? 'Ainda não saiu limpo' : 'Sem marcação';
-        return `<li><button type="button" class="gf-linha" data-ir="treino/${esc(ex.id)}"><span class="gf-linha-tx"><b>${esc(ex.num ? CATALOGO.rotulo(ex) : ex.objetivo)}</b><small>${esc(dataCurta(q.em))} · ${esc(minTxt(q.seg))}${q.bpm ? ` · ${q.bpm} bpm` : ''} · ${marca}</small></span>${ICONE.seta}</button></li>`;
-      }).join('')}</ul>` : KitFacil.ui.vazio({ titulo: 'Nenhum treino registrado', texto: 'Cada treino que você toca aparece aqui, com a data, o tempo e o andamento.', acao: '<button type="button" class="kf-btn kf-sec" data-ir="treinos">Ver os treinos</button>' });
-    } else {
-      const sem = DADOS.semana();
-      corpo = `<div class="gf-pilha">
-        ${escolhaHTML('meta-semana', 'Minutos por semana', [[30, '30 minutos'], [60, '1 hora'], [90, '1 h 30 min'], [120, '2 horas'], [180, '3 horas'], [300, '5 horas']], p.metaSemana)}
-        <p class="gf-apoio">Nesta semana: ${minTxt(sem.seg)} de ${p.metaSemana} min.</p>
-        <div class="gf-campo"><label class="kf-rotulo" for="meta-mes">Meta para este mês</label><input id="meta-mes" class="kf-entrada" maxlength="120" value="${esc(p.metaMes)}" placeholder="Por exemplo: tocar a #0030 a 90 bpm"></div>
-        <div class="gf-campo"><label class="kf-rotulo" for="meta-tri">Meta para os próximos 3 meses</label><input id="meta-tri" class="kf-entrada" maxlength="120" value="${esc(p.metaTri)}" placeholder="Por exemplo: tocar Para Elisa inteira"></div>
-        <button type="button" class="kf-btn kf-pri" id="salvar-metas">Salvar metas</button></div>`;
-    }
-    return `${KitFacil.ui.abas({ itens: [['semana', 'Semana'], ['competencias', 'Técnicas'], ['historico', 'Histórico'], ['metas', 'Metas']], atual: ABA_PROG, rotulo: 'Partes do Progresso', dado: 'aba-prog' })}
-      ${ABA_PROG === 'metas' ? '' : aviso}${corpo}`;
-  },
-  ligar(r) {
-    r.querySelectorAll('[data-aba-prog]').forEach(b => b.onclick = () => { ABA_PROG = b.dataset.abaProg; APP.redesenhar(); });
-    r.querySelectorAll('[data-comp]').forEach(b => b.onclick = () => { Object.assign(FILTRO, { aba: 'exercicios', competencia: b.dataset.comp, texto: '', nivel: '' }); APP.ir('treinos'); });
-    const s = $('#salvar-metas', r);
-    if (s) s.onclick = () => { DADOS.mudarPerfil({ metaSemana: +$('#meta-semana', r).value, metaMes: $('#meta-mes', r).value.trim(), metaTri: $('#meta-tri', r).value.trim() }); KitFacil.avisar('Metas salvas.'); APP.redesenhar(); };
-  },
-};
