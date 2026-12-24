@@ -1,8 +1,10 @@
-// Kit Fácil 0.9.0 · Código 0.13.1 · regras do Firestore do projeto conta-facil-2c1f9 (avaliações de todos os apps).
+// Kit Fácil 0.9.6 · Código 0.15.3 · regra das AVALIAÇÕES de todos os apps, no Firestore do projeto conta-facil-2c1f9.
 //
-// Onde colar: console do Firebase → projeto conta-facil-2c1f9 → Firestore Database → Regras. Este arquivo é a regra
-// INTEIRA: apague tudo o que estiver lá, cole o bloco entre as linhas "INÍCIO" e "FIM" e toque em Publicar.
-// Antes de publicar, teste no "Playground de regras" do próprio console (Código, Anexo VIII).
+// NÃO publicar este arquivo sozinho: ele só tem a parte das avaliações, e a regra do projeto é uma só para todos os apps.
+// Publicá-lo fecharia as coleções `estudo` e `orcamento`. A regra INTEIRA, cópia oficial desde 24/12/2026, é o
+// firestore.rules do repositório conta-facil: é ela que se cola em console do Firebase → projeto conta-facil-2c1f9 →
+// Firestore Database → Regras, depois de testar no "Playground de regras" do próprio console (Código, Anexo VIII).
+// O eletrica-facil saiu do Projeto Fácil em 24/12/2026 e continua na lista de apps: o app no ar envia avaliações.
 //
 // O que mudou no Código 0.13.1 (27/11/2026): saiu a regra da coleção `mesas`, da comanda ao vivo, que deixou o Conta
 // Fácil na 1.13.0. Sem regra própria, a coleção fica fechada pela regra final, como qualquer outra.

@@ -1,6 +1,6 @@
 # Anexos do Código do Projeto Fácil
 
-Versão **0.15.2 (rascunho)** · 08/12/2026 · Kit Fácil **0.9.5** (com as peças do Conta Fácil)
+Versão **0.15.3 (rascunho)** · 24/12/2026 · Kit Fácil **0.9.6** (com as peças do Conta Fácil)
 
 Detalhes técnicos do Código do Projeto Fácil (arquivo à parte). Os anexos mudam sem alterar os artigos, desde que não
 os contrariem (Código, Art. 2º, II); se contrariarem, vale o artigo.
@@ -25,11 +25,10 @@ Nos Anexos I a VIII, "Art. N" sem outra indicação é artigo do Anexo IX, que g
 | Aplicativo | Repositório | Endereço | Prefixo dos dados | Destaque (`--kf-accent`) | Ideia visual | Tema de fábrica | Fonte dos títulos |
 |---|---|---|---|---|---|---|---|
 | Conta Fácil | `brunodecastrosilva/conta-facil` | `…github.io/conta-facil/` | `contafacil.` | verde azulejo `#1D5A3B` | comanda de papel (IBM Plex Mono no papel; papel claro atenuado no escuro: Art. 56, V) | Automático | Bricolage Grotesque |
-| Elétrica Fácil | `brunodecastrosilva/eletrica-facil` | `…github.io/eletrica-facil/` | `eletricafacil.` | amarelo `#FFD21F` (letra `#16171A`); fundo `#F4F3EF` no claro e `#141518` no escuro | ferramenta de obra; o Início é um quadro de distribuição, com o menu na porta (5.6.0; Art. 59, parágrafo único) | Automático | Red Hat Display (700 a 900) |
 | Estudo Fácil (pessoal, fora da família comercial: Código, Art. 1º, § 1º) | `brunodecastrosilva/estudo-facil` | `…github.io/estudo-facil/` | `estudofacil.` | azul caneta `#2742D3` | caderno e marca-texto | Automático | Fraunces (500 a 800) |
-| Guitarra Fácil | `brunodecastrosilva/guitarra-facil` | `…github.io/guitarra-facil/` | `guitarrafacil.` | grafite `#2B2B30`, com o vermelho do pedal | pedal de efeito sobre amplificador, de cantos em quina (logo da 0.10.0); ícones de traço 1,5 px (exceção do Painel) | Escuro | Big Shoulders Display (700 a 900) |
+| Guitarra Fácil | `brunodecastrosilva/guitarra-facil` | `…github.io/guitarra-facil/` | `guitarrafacil.` | grafite `#2B2B30`, com o vermelho do pedal | palco escuro; a logo é um combo de amplificador preto, com painel e friso dourados, sem fundo (0.18.1; exceção do Painel); ícones de traço 1,5 px (exceção do Painel) | Escuro | Big Shoulders Display (700 a 900) |
 
-**Cor de começar (Art. 66, II):** Conta Fácil, âmbar `#F2B33D` com texto `#2A1D02`; Elétrica Fácil, o próprio amarelo `#FFD21F` com texto `#16171A` (5.2.0); Estudo Fácil, verde-limão `#DFF65C` com texto `#131A3A`. Guitarra Fácil, a válvula acesa `#FF9A3C` com texto `#1E1206` (0.7.0; vermelho em botão é só excluir).
+**Cor de começar (Art. 66, II):** Conta Fácil, âmbar `#F2B33D` com texto `#2A1D02`; Estudo Fácil, verde-limão `#DFF65C` com texto `#131A3A`. Guitarra Fácil, a válvula acesa `#FF9A3C` com texto `#1E1206` (0.7.0; vermelho em botão é só excluir).
 
 **Manifesto:** `"id": "/<app>/"`, com `start_url` e `scope` dentro da pasta do app. **Service worker:** cache
 `<app>-<versão>`. **Chave da sincronização:** `<prefixo>sync`, reaproveitável por outro app da família no mesmo aparelho.
@@ -40,9 +39,8 @@ Nos Anexos I a VIII, "Art. N" sem outra indicação é artigo do Anexo IX, que g
 | Aplicativo | Guias próprias | Extras nas guias comuns |
 |---|---|---|
 | Conta Fácil | Tampinhas e apresentação (guia, comanda de exemplo e Cadastros ficam em Mais) | Conta e perfil: "Você nas comandas", onde a pessoa escreve o próprio nome |
-| Elétrica Fácil | Cobrança · Pix · Documento novo · Animações e apresentação (o Mais tem atalhos para elas: 5.4.0) | Conta e perfil: "Seus dados nos documentos" (nome, WhatsApp e logotipo) |
 | Estudo Fácil | Rotina · Medalhas e apresentação | Conta e perfil: "Você no app" · Privacidade e segurança: apagar todos os dados, inclusive na nuvem |
-| Guitarra Fácil | Prática | — |
+| Guitarra Fácil | — | — |
 
 ## ANEXO II — Sistema de design e peças do Kit
 
@@ -67,7 +65,7 @@ e este Código), `tests/`, `package.json` (sem dependências de produção), `RE
 **Variáveis que o app liga** (claro e escuro): `--kf-bg`, `--kf-surface`, `--kf-surface-2`, `--kf-line`, `--kf-line-2`,
 `--kf-ink`, `--kf-muted`, `--kf-accent`, `--kf-accent-ink`, `--kf-accent-soft`, `--kf-accent-texto`, `--kf-focus`,
 `--kf-scrim`, `--kf-shadow`; opcional, `--kf-aba-linha` (sublinhado da guia escolhida), quando o destaque não alcança 3:1
-sobre o fundo (o Elétrica Fácil usa o amarelo de texto). Tema de fábrica: `KitFacil.tema.iniciar({ chave, cores, padrao: 'escuro' })`; o app escuro
+sobre o fundo. Tema de fábrica: `KitFacil.tema.iniciar({ chave, cores, padrao: 'escuro' })`; o app escuro
 de fábrica põe `data-theme="dark"` na tag `<html>`. Fonte de caráter nos títulos (Art. 56, IV): licença livre (SIL OFL), no mesmo `<link>` da
 Atkinson, com a Atkinson logo depois na lista, legível em 20 px, com acentos.
 
@@ -169,6 +167,8 @@ uma linha aberta por vez são as do Kit (`<details data-kf-secao="grupo">`).
 - Exclusões marcadas por 400 dias.
 - Sincroniza 2,5 s depois de cada mudança, ao abrir, ao voltar para o app, quando a internet volta e a cada minuto.
 - Levar a outro aparelho: link `#/conectar/<chave>` ou colar a chave.
+- A chave já usada por outro app do mesmo endereço pode ser aproveitada (Art. 33, V), inclusive a do Elétrica Fácil, que
+  saiu da família em 24/12/2026 (`VIZINHOS`, no `kit-facil.js`).
 - Cada app passa ao motor as funções `carimbar`, `aplicar`, `pacote` e `mesmo`.
 
 | Estado (`data-estado`) | Texto | Selo |
@@ -186,7 +186,7 @@ continuam lendo os formatos antigos.
 ## ANEXO IV — Avaliação e feedback
 
 `KitFacil.feedback`; coleção `feedback` do Firestore, pela API REST; regra em `comum/regras-firestore-feedback.txt`
-(só aceita registros neste formato; ninguém lê pelos apps; as avaliações são lidas no console).
+(a parte das avaliações; a regra inteira é o `firestore.rules` do repositório `conta-facil`: Anexo VIII; só aceita registros neste formato; ninguém lê pelos apps; as avaliações são lidas no console).
 
 | Campo | Conteúdo |
 |---|---|
@@ -294,11 +294,15 @@ resultado depois de cada publicação (Código, Art. 12).
 
 ## ANEXO VIII — Segurança
 
-**Regras do Firestore** (`comum/regras-firestore-feedback.txt`, regra inteira do projeto `conta-facil-2c1f9`):
+**Regras do Firestore** (`firestore.rules` do repositório `conta-facil`, cópia oficial da regra inteira do projeto
+`conta-facil-2c1f9` desde 24/12/2026). A regra é uma só para todos os apps, inclusive o Elétrica Fácil, que saiu do Projeto
+Fácil e continua a usá-la: `eletrica-facil` e a coleção `orcamento` não saem dela. `comum/regras-firestore-feedback.txt` tem
+só a parte das avaliações; publicá-la sozinha fecharia as outras coleções.
 
 | Coleção | Quem cria | Quem lê | Quem altera ou apaga | Conferências |
 |---|---|---|---|---|
 | `feedback` | qualquer aparelho | ninguém pelos apps (só o console) | ninguém | `hasOnly` dos campos; tipo e tamanho de cada campo, inclusive dentro de `tecnico`; data de envio não futura; id até 40 |
+| `estudo`, `orcamento` | a própria pessoa, com a conta Google (`<coleção>/<uid>`) | a própria pessoa; ninguém lista | a própria pessoa | `hasOnly` e `hasAll` dos campos; tipo de cada campo; até 1 MB; data não futura |
 | qualquer outra | ninguém | ninguém | ninguém | regra final `/{caminho=**}` fechada |
 
 **Limite de quantidade**
@@ -315,7 +319,7 @@ O selo do reCAPTCHA fica escondido (`.grecaptcha-badge`); o aviso do Google apar
 
 **No aparelho**
 
-- CSP no `<meta http-equiv="Content-Security-Policy">` de cada `index.html`, igual nos quatro: `default-src 'self'`;
+- CSP no `<meta http-equiv="Content-Security-Policy">` de cada `index.html`, igual nos três: `default-src 'self'`;
   scripts só de arquivos do próprio app, do cdnjs, do gstatic e do reCAPTCHA (nenhum `<script>` escrito dentro da
   página, sem `'unsafe-inline'` nos scripts); conexões só com GitHub, Firestore, App Check, reCAPTCHA,
   cdnjs e fontes; `object-src 'none'`; `base-uri 'self'`; `form-action 'self'`. Proibido `unsafe-eval` e curinga `*`.
@@ -338,12 +342,12 @@ e novembro), criadas como tarefas agendadas no claude.ai.
 
 **Auditoria trimestral (Código, Art. 19, IV):**
 
-1. regras publicadas no console iguais às do repositório;
+1. regras publicadas no console iguais ao `firestore.rules` do repositório `conta-facil`;
 2. métricas do App Check e uso da cota do Firebase;
-3. busca de segredos nos quatro repositórios;
+3. busca de segredos nos três repositórios;
 4. pontos de `innerHTML` com texto de fora;
 5. versões das bibliotecas do CDN e os seus avisos de segurança;
-6. CSP sem violações no console do navegador, nos quatro apps;
+6. CSP sem violações no console do navegador, nos três apps;
 7. achados registrados na revisão geral do Integrador.
 
 ## ANEXO IX — Regras de interface, de comportamento e de trabalho
@@ -505,9 +509,7 @@ aplicativos.
 
 I – as preferências do aparelho, como o tema;
 
-II – a comanda aberta do Conta Fácil, que fica só no aparelho de quem a abriu;
-
-III – o orçamento de exemplo do Elétrica Fácil.
+II – a comanda aberta do Conta Fácil, que fica só no aparelho de quem a abriu.
 
 **Art. 35.** A nuvem no alto da tela mostra sempre o estado real da sincronização, em um destes seis estados:
 Sincronizado, Sincronizando, Alterações a enviar, Erro na sincronização, Sem internet e Sincronização desligada.
@@ -603,7 +605,7 @@ II – à direita, nesta ordem: nuvem, presente e balão, os três em traço e n
 lateral com a marca e todas as seções.
 
 **Parágrafo único.** A tela inicial pode ser um menu de entrada, como o menu principal de um jogo, quando as Regras do
-aplicativo disserem (no Elétrica Fácil, o quadro de distribuição, com o menu na porta). Nesse caso:
+aplicativo disserem. Nesse caso:
 
 I – nela não há a barra de baixo nem o trilho, e o menu leva à ação principal e a todas as seções da navegação;
 
@@ -673,7 +675,7 @@ inicial em forma de menu segue o Art. 59, parágrafo único, II);
 
 II – um só jeito de criar, com verbo ou "Novo/Nova":
 
-a) o objeto principal do aplicativo (comanda, orçamento, sessão, treino) nasce na tela inicial e no botão do centro
+a) o objeto principal do aplicativo (comanda, sessão, treino) nasce na tela inicial e no botão do centro
 da barra de baixo (Art. 60, I);
 
 b) nas outras listas, sem botão flutuante: cada lista tem no fim a sua linha de adicionar ("+ Pessoa", "+ Novo item"),
@@ -696,11 +698,9 @@ uma diferença), a escolha é dela, com um padrão marcado quando houver.
 funcionar ou para cumprir a lei. Dado que só serve a uma tela adiante é pedido nela.
 
 § 1º Os dados de que o aplicativo precisa para funcionar desde o primeiro uso podem ser pedidos na abertura (Art. 75),
-sempre com "Pular"; quem pula recebe o pedido de novo quando o dado se torna indispensável (no Elétrica Fácil, os dados
-do eletricista e o valor da hora, que voltam a ser pedidos no primeiro orçamento).
+sempre com "Pular"; quem pula recebe o pedido de novo quando o dado se torna indispensável.
 
-§ 2º O dado que a lei exige num documento é pedido ao criar o documento, sem "Pular" (no Elétrica Fácil, o nome, o
-telefone e o endereço do cliente, porque o orçamento aprovado obriga as duas partes, CDC, art. 40, § 2º).
+§ 2º O dado que a lei exige num documento é pedido ao criar o documento, sem "Pular".
 
 § 3º As Regras de cada aplicativo dizem quais dados são pedidos na abertura e quais ao criar cada documento.
 

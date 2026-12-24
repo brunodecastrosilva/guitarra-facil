@@ -150,7 +150,7 @@ test('relatar: a descrição é obrigatória; categoria, gravidade e informaçõ
   assert.match(await p.textContent('[data-kf-erro]'), /Conte o que aconteceu/);
   await p.click('.kf-opcao:has-text("Dados ou sincronização")');
   await p.click('.kf-opcao:has-text("Impede o uso")');
-  await p.fill('#kf-msg', 'Os orçamentos sumiram depois de sincronizar.');
+  await p.fill('#kf-msg', 'As notas sumiram depois de sincronizar.');
   await p.click('[data-kf-enviar]');
   await p.locator('text=Recebemos sua mensagem').waitFor();
   const [doc] = [...fs.estado.docs.values()];
@@ -329,8 +329,8 @@ test('Ajustes: conteúdo das guias comuns (conta, sincronização, armazenamento
   const sobre = await texto('sobre');
   assert.match(sobre, /Versão 0\.0\.0-teste/); assert.match(sobre, /Termos de uso/); assert.match(sobre, /Kit Fácil \d+\.\d+\.\d+/);
   const links = await p.$$eval('#kf-aj-sobre .kf-apps a', l => l.map(x => x.getAttribute('href')));
-  assert.equal(links.length, amb.app === 'estudo-facil' ? 3 : 2, 'os outros apps da família, sem o Estudo Fácil, que é pessoal (fechado: true)');
-  for (const h of links) assert.match(h, /^\/(conta|eletrica|estudo|guitarra)-facil\/$/);
+  assert.equal(links.length, amb.app === 'estudo-facil' ? 2 : 1, 'os outros apps da família, sem o Estudo Fácil, que é pessoal (fechado: true)');
+  for (const h of links) assert.match(h, /^\/(conta|estudo|guitarra)-facil\/$/);
   // o resumo da guia acompanha a escolha do tema
   await p.click('[data-kf-aj-ir="aparencia"]');
   await p.click('[data-kf="tema"][data-v="escuro"]');
@@ -455,8 +455,9 @@ test('sincronização: dois aparelhos, dados criptografados, exclusão e a alter
   await A.fechar(); await B.fechar();
 });
 
-test('sincronização: aproveita a chave de outro app da família no mesmo aparelho', async () => {
+test('sincronização: aproveita a chave de outro app do mesmo endereço', async () => {
   const gh = githubFalso();
+  // no Conta Fácil, a chave é a do Elétrica Fácil, que saiu da família em 24/12/2026: a sincronização continua compatível
   const outro = ['conta-facil', 'eletrica-facil', 'estudo-facil'].find(x => x !== amb.app).replace('-', '');
   const A = await aparelho(amb, { github: gh, caminho: pagina(), antes: `localStorage.setItem('${outro}.sync', JSON.stringify({ token: '${TOKEN_TESTE}', login: 'pessoa-teste' }))` });
   await A.page.click('[data-kf-nuvem]');
@@ -542,7 +543,7 @@ test('presente: código Pix copia e cola no padrão do Banco Central (CRC confer
 });
 
 test('novidades: aparecem uma vez para quem atualiza e ficam em Sobre o aplicativo', async () => {
-  const antes = () => { window.KF_TESTE_ABERTURA = true; if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); for (const f of ['conta-facil', 'eletrica-facil', 'estudo-facil']) localStorage.setItem(`kitfacil.${f}.visto`, '"0.0.0-antiga"'); } };
+  const antes = () => { window.KF_TESTE_ABERTURA = true; if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); for (const f of ['conta-facil', 'estudo-facil', 'guitarra-facil']) localStorage.setItem(`kitfacil.${f}.visto`, '"0.0.0-antiga"'); } };
   const a = await aparelho(amb, { caminho: pagina() + '&novidades=1', antes });
   const p = a.page;
   const dlg = p.locator('[data-kf-dialogo="novidades"]');

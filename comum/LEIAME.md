@@ -1,7 +1,7 @@
 # Kit Fácil (pasta `comum/`)
 
-Código e regras comuns aos apps do Projeto Fácil. **Esta pasta é igual no Conta Fácil, no Elétrica Fácil, no
-Estudo Fácil e no Guitarra Fácil.** Não altere só num repositório: siga o Art. 30 do [CODIGO.md](CODIGO.md) e rode `npm run verificar`.
+Código e regras comuns aos apps do Projeto Fácil. **Esta pasta é igual no Conta Fácil, no Estudo Fácil e no
+Guitarra Fácil.** Não altere só num repositório: siga o Art. 30 do [CODIGO.md](CODIGO.md) e rode `npm run verificar`.
 
 | Arquivo | Para quê |
 |---|---|
@@ -10,7 +10,7 @@ Estudo Fácil e no Guitarra Fácil.** Não altere só num repositório: siga o A
 | `kit-jogo.js` | peça opcional (Kit 0.7.0): objetos em 3D que giram com o dedo (o presente do apoio e as tampinhas), confetes, vibração e níveis. O Kit busca sozinho para o presente; quem usa tampinhas carrega logo depois do `kit-facil.js` |
 | `CODIGO.md` | o Código do Projeto Fácil, em artigos |
 | `ANEXOS.md` | os anexos técnicos do Código (interface, dados, avaliação, movimento, abertura e guia, comandos e segurança) |
-| `regras-firestore-feedback.txt` | regras inteiras do Firestore: avaliações (colar no console do Firebase) |
+| `regras-firestore-feedback.txt` | a parte das avaliações da regra do Firestore; a regra inteira, a que se publica, é o `firestore.rules` do repositório `conta-facil` |
 | `servidor.mjs` | servidor local (`npm start`) |
 | `verificar.mjs` | verificação do padrão (`npm run verificar`) |
 | `testar.mjs` | roda os testes do kit e do app (`npm test`) |
@@ -37,12 +37,12 @@ Estudo Fácil e no Guitarra Fácil.** Não altere só num repositório: siga o A
 
 ```js
 KitFacil.iniciar({
-  app: 'eletrica-facil', nome: 'Elétrica Fácil', versao: VERSAO,
-  resumo: 'Orçamentos de elétrica prontos em minutos.',
+  app: 'conta-facil', nome: 'Conta Fácil', versao: VERSAO,
+  resumo: 'Divide a comanda do bar sem calculadora.',
   icone: 'icons/icon-192.png',
   tela: () => route().name,                    // vai junto da avaliação
-  exemploDados: 'os orçamentos e os dados dos clientes',
-  privacidade: ['Os orçamentos, a tabela de preços e os dados dos clientes ficam neste aparelho.'],
+  exemploDados: 'as comandas e os cadastros',
+  privacidade: ['As comandas, as pessoas e os preços ficam neste aparelho.'],
   abrirAjustes: secao => { /* abre (ou, sem secao e já aberto, fecha) a tela de Ajustes do app */ },
   emAjustes: () => route().name === 'settings', // destaca o item Ajustes da navegação
   copia: { descricao: '…', baixar: () => KitFacil.copia.baixar(dados, esquema), restaurar: arquivo => { … } },
@@ -50,7 +50,7 @@ KitFacil.iniciar({
   novidades: [{ versao: VERSAO, itens: ['O que mudou, escrito para quem usa.'] }], // janela única depois de atualizar
   boasVindas: { novo: () => !temDados(), passos: [['Passo', 'explicação']], exemplo: () => abrirExemplo() }, // primeiro uso
 });
-KitFacil.tema.iniciar({ chave: 'eletricafacil.pref', cores: { claro: '#EFEEE9', escuro: '#0E0D0A' } }); // padrao: 'escuro' abre no escuro (Kit 2.8)
+KitFacil.tema.iniciar({ chave: 'contafacil.pref', cores: { claro: '#EFEEE9', escuro: '#0E0D0A' } }); // padrao: 'escuro' abre no escuro (Kit 2.8)
 document.getElementById('topo').outerHTML = KitFacil.topo.html({ principal: true });
 // Ajustes é o último item da navegação: KitFacil.nav.ajustes('nav') na barra de baixo e KitFacil.nav.ajustes('trilho') no trilho
 ```
@@ -63,7 +63,7 @@ main.innerHTML = KitFacil.ui.cabecalho({ titulo: 'Tabela de preços', sub: 'Seus
     acoes: '<button class="btn" data-reajustar>Reajustar</button>', criar: { rotulo: 'Novo item', attrs: 'data-novo' } })
   + (itens.length ? lista : KitFacil.ui.vazio({ titulo: 'Nenhum item ainda', texto: 'Toque em <b>Novo item</b> para cadastrar.' }));
 // botão de criar fora do cabeçalho (por exemplo, no topo da lista da tela inicial)
-KitFacil.ui.criar({ rotulo: 'Novo orçamento', attrs: 'data-novo' });
+KitFacil.ui.criar({ rotulo: 'Nova comanda', attrs: 'data-novo' });
 // aviso rápido, com ação opcional
 KitFacil.avisar('Comanda excluída.', { label: 'Desfazer', run: () => restaurar() });
 // janela: o app não tem janela própria
@@ -125,8 +125,8 @@ essa entrada antes (`history.go(-2)` em vez de `-1`), como fazem os três apps.
 
 ```js
 const SY = KitFacil.sync.criar({
-  app: 'eletrica-facil', nome: 'Elétrica Fácil', chave: 'eletricafacil.sync',
-  dados: 'os orçamentos, preços e ajustes',      // usado nos textos
+  app: 'conta-facil', nome: 'Conta Fácil', chave: 'contafacil.sync',
+  dados: 'o histórico e os cadastros',           // usado nos textos
   carimbar: () => {},                            // marca a hora das mudanças (opcional)
   aplicar: (remoto, { primeira }) => mudou,      // junta o que veio da nuvem; devolve true se mudou algo
   pacote: () => ({ … , st: SY.estado.st, del: SY.estado.del }),  // o que vai para a nuvem
@@ -153,6 +153,11 @@ pelo app em `aplicar`.
 
 ## Mudanças do kit
 
+- **0.9.6 · 24/12/2026** (Código 0.15.3; saída do Elétrica Fácil do Projeto Fácil, decisão do Bruno): o Elétrica Fácil
+  sai de `FAMILIA` e de "Outros apps da família". Passa para `VIZINHOS`: a chave da sincronização dele continua a ser
+  oferecida no mesmo aparelho, e o espaço que ele ocupa continua na conta do armazenamento. `eletrica-facil` fica na regra
+  das avaliações. A partir desta versão o Kit vai para três repositórios; o do Elétrica Fácil tem Kit próprio.
+  `regras-firestore-feedback.txt` diz que é só uma parte: a regra inteira é o `firestore.rules` do `conta-facil`.
 - **0.9.5 · 08/12/2026** (junção): três sessões publicaram, no mesmo dia, um "0.9.4" diferente (Conta Fácil 1.14.13,
   Elétrica Fácil 5.17.0 e Guitarra Fácil 0.13.0, que também foi para o Estudo Fácil 1.20.4). A 0.9.5 junta as três e é
   a mesma nos quatro apps. Onde as duas primeiras mudaram o mesmo texto da avaliação e do Apagar tudo, ficou o do Conta

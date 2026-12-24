@@ -3,6 +3,12 @@
 Formato: versão, data e o que muda para quem usa. Versões no formato `maior.menor.correção`; enquanto a versão começar
 com `0.`, o app está em fase de testes (rascunho).
 
+## 0.18.3 · 2026-12-24
+
+- **Sobre o aplicativo:** o Elétrica Fácil saiu do Projeto Fácil e não aparece mais em "Outros apps da família".
+- **Sincronização:** nada muda. Quem já sincroniza o Elétrica Fácil neste aparelho continua podendo usar a mesma chave aqui.
+- Kit Fácil 0.9.6 e Código 0.15.3, iguais nos três apps.
+
 ## 0.18.2 · 2026-12-15
 
 Pedido do Bruno: "Tire essas formas mais claras das extremidades".

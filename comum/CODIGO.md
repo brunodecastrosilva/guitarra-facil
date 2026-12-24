@@ -1,6 +1,6 @@
 # Código do Projeto Fácil
 
-Versão **0.15.2 (rascunho)** · 08/12/2026 · Kit Fácil **0.9.5**
+Versão **0.15.3 (rascunho)** · 24/12/2026 · Kit Fácil **0.9.6**
 
 Princípios comuns dos aplicativos do Projeto Fácil, em artigos. Os detalhes (medidas, cores, nomes de funções, o
 comportamento de cada controle) ficam nos **Anexos do Código** (`comum/ANEXOS.md`). O estado de cada aplicativo, as
@@ -33,8 +33,8 @@ oficial.
 
 ## TÍTULO I — DISPOSIÇÕES GERAIS
 
-**Art. 1º** Este Código vale para o Conta Fácil, o Elétrica Fácil, o Guitarra Fácil e qualquer aplicativo novo do
-Projeto Fácil, desde a sua criação.
+**Art. 1º** Este Código vale para o Conta Fácil, o Guitarra Fácil e qualquer aplicativo novo do Projeto Fácil, desde a sua
+criação.
 
 § 1º O Estudo Fácil é, por decisão do Bruno (27/11/2026), um aplicativo pessoal dele, fora da família comercial: segue
 este Código nos Títulos III e IV (repositório, publicação, dados e segurança) e no Kit; no resto, valem as Regras dele.
@@ -44,6 +44,9 @@ Os outros aplicativos não o mostram na lista da família.
 pessoal e experimental dele, que segue este Código como os outros apps da família.
 
 § 3º O Projeto CCOE não segue este Código.
+
+§ 4º O Elétrica Fácil saiu do Projeto Fácil em 24/12/2026, por decisão do Bruno, e não segue mais este Código. O Kit e
+a regra do Firestore só guardam o que o aplicativo no ar ainda usa: as avaliações e a sincronização (Anexos III e VIII).
 
 **Art. 2º** As regras estão em três níveis, e na dúvida vale o de cima:
 

@@ -1,4 +1,4 @@
-/* Kit Fácil · padrão comum do Projeto Integrador (Conta Fácil, Elétrica Fácil, Estudo Fácil).
+/* Kit Fácil · padrão comum do Projeto Integrador (Conta Fácil, Estudo Fácil, Guitarra Fácil).
    A mesma cópia fica na pasta comum/ dos três repositórios. Para mudar: altere uma cópia, copie para as
    outras duas e rode `npm run verificar` em cada repositório (o MANIFESTO.json acusa cópias diferentes).
    Sem dependências e sem etapa de build: script clássico que cria window.KitFacil.
@@ -17,15 +17,18 @@
    - componentes comuns de tela (Kit 2.10): guias, faixa de aviso, cartão e as medidas de botão, cartão e segmento */
 (function (global) {
   'use strict';
-  const VERSAO = '0.9.5';
+  const VERSAO = '0.9.6';
 
   /* ================= família de apps (mesmo endereço no GitHub Pages) ================= */
   const FAMILIA = [
     { app: 'conta-facil', nome: 'Conta Fácil', prefixo: 'contafacil.', resumo: 'Divide a comanda do bar sem calculadora.' },
-    { app: 'eletrica-facil', nome: 'Elétrica Fácil', prefixo: 'eletricafacil.', resumo: 'Orçamentos de elétrica prontos em minutos.' },
     { app: 'estudo-facil', nome: 'Estudo Fácil', prefixo: 'estudofacil.', resumo: 'Plano de estudos para concursos, dia a dia.', fechado: true }, // app pessoal do Bruno: fica na lista pelos prefixos e pela chave da sincronização, mas não aparece para os outros apps (Código 0.14.0)
     { app: 'guitarra-facil', nome: 'Guitarra Fácil', prefixo: 'guitarrafacil.', resumo: 'Suas playlists, todas as escalas e a técnica em dia.' },
   ];
+  /* apps fora da família que dividem o mesmo endereço (e o mesmo armazenamento). O Elétrica Fácil saiu do Projeto Fácil em
+     24/12/2026: não aparece em "Outros apps da família", mas a chave da sincronização dele continua a ser oferecida e o
+     espaço que ele ocupa continua a entrar na conta */
+  const VIZINHOS = [{ app: 'eletrica-facil', nome: 'Elétrica Fácil', prefixo: 'eletricafacil.' }];
 
   /* Destino das avaliações: banco Firestore do projeto no Firebase (plano gratuito).
      A configuração web do Firebase é pública por natureza (não é senha): quem protege o banco são as regras
@@ -571,7 +574,7 @@
 
   /* ================= Sobre o aplicativo e privacidade ================= */
   function irmaos() {
-    // os apps ficam lado a lado no mesmo endereço: …github.io/conta-facil/, …/eletrica-facil/, …/estudo-facil/
+    // os apps ficam lado a lado no mesmo endereço: …github.io/conta-facil/, …/estudo-facil/, …/guitarra-facil/
     const partes = location.pathname.split('/');
     const i = partes.indexOf(C.app);
     if (i < 0) return [];
@@ -688,7 +691,7 @@
     return antigos && j && typeof j === 'object' ? { antigo: j } : null;
   }
   const prefixosApp = () => [C.prefixo, `kitfacil.${C.app}.`];
-  const prefixosFamilia = () => [...FAMILIA.map(f => f.prefixo), 'kitfacil.', C.prefixo];
+  const prefixosFamilia = () => [...[...FAMILIA, ...VIZINHOS].map(f => f.prefixo), 'kitfacil.', C.prefixo];
   function bytesDe(prefixos) {
     let n = 0;
     try {
@@ -702,7 +705,7 @@
   const tamanho = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1).replace('.', ',')} MB`;
   function armazenamentoHTML() {
     const meu = bytesDe(prefixosApp()), todos = bytesDe(prefixosFamilia());
-    return `<p class="kf-ajuda">O ${esc(C.nome)} ocupa <b>${tamanho(meu)}</b> neste navegador. Os apps do projeto dividem o mesmo espaço, de cerca de 5 MB, e juntos usam ${tamanho(todos)}.</p>`;
+    return `<p class="kf-ajuda">O ${esc(C.nome)} ocupa <b>${tamanho(meu)}</b> neste navegador. Os apps deste endereço dividem o mesmo espaço, de cerca de 5 MB, e juntos usam ${tamanho(todos)}.</p>`;
   }
   let apagando = false;
   function apagarDadosDoAparelho() {
@@ -1872,9 +1875,9 @@
       if (cfg.aoEstado) { try { cfg.aoEstado(estadoNuvem()); } catch (e) { console.warn(e); } }
       atualizarTopo();
     }
-    /* chave já usada por outro app da família neste aparelho (os apps dividem o mesmo endereço) */
+    /* chave já usada neste aparelho por outro app do mesmo endereço, da família ou vizinho */
     function chaveIrma() {
-      for (const f of FAMILIA) {
+      for (const f of [...FAMILIA, ...VIZINHOS]) {
         if (f.app === cfg.app) continue;
         const s = ler(f.prefixo + 'sync', null);
         if (s && s.token && s.login) return { token: s.token, login: s.login, nome: f.nome };

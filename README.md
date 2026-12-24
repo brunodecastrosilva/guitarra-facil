@@ -6,7 +6,7 @@ Display. Ideia visual (0.7.0): o palco, um fundo escuro igual nos dois temas ond
 painel das ferramentas, com a nota que soa acesa em vermelho. Cor de começar: a da válvula acesa, `#FF9A3C` com texto
 `#1E1206`. O Aquecer, no centro da barra de baixo, começa o aquecimento de hoje com um toque.
 
-**Fase de testes** · versão 0.18.2 · Kit Fácil 0.9.5 · <https://brunodecastrosilva.github.io/guitarra-facil/>
+**Fase de testes** · versão 0.18.3 · Kit Fácil 0.9.6 · <https://brunodecastrosilva.github.io/guitarra-facil/>
 
 O app faz parte do Projeto Fácil. O [Código do Projeto Fácil](comum/CODIGO.md) e os [Anexos](comum/ANEXOS.md) têm
 precedência sobre este README.
@@ -79,7 +79,7 @@ Não há etapa de build: HTML, CSS e JavaScript clássicos, carregados em ordem 
 | `treino.js`, `explorar.js`, `estudio.js`, `ferramentas.js` | palco do treino e sessão, Explorar, ideias, e Afinador, Metrônomo e Tocar livre |
 | `guia.js` | guia em dois níveis |
 | `app.js` | rotas (e os endereços antigos), navegação do Kit com o Tocar no centro, a tela Mais, os Ajustes (só as guias comuns desde a 0.17.2) e ligação com o Kit |
-| `comum/` | Kit Fácil (versão em `comum/LEIAME.md`), igual nos quatro apps |
+| `comum/` | Kit Fácil (versão em `comum/LEIAME.md`), igual nos três apps |
 | `tests/` | testes do app |
 
 ## Exceções ao padrão
