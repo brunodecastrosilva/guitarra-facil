@@ -153,10 +153,13 @@ pelo app em `aplicar`.
 
 ## Mudanças do kit
 
+- **Regra das avaliações · 24/12/2026** (Código 0.15.4; o Kit continua 0.9.6, porque nada muda nos apps):
+  `eletrica-facil` sai da lista de apps em `regras-firestore-feedback.txt` e em `testes/ambiente.mjs`, porque o Elétrica
+  Fácil não usa mais o Firebase desde a 8.3.0. A chave da sincronização dele continua em `VIZINHOS`.
 - **0.9.6 · 24/12/2026** (Código 0.15.3; saída do Elétrica Fácil do Projeto Fácil, decisão do Bruno): o Elétrica Fácil
   sai de `FAMILIA` e de "Outros apps da família". Passa para `VIZINHOS`: a chave da sincronização dele continua a ser
-  oferecida no mesmo aparelho, e o espaço que ele ocupa continua na conta do armazenamento. `eletrica-facil` fica na regra
-  das avaliações. A partir desta versão o Kit vai para três repositórios; o do Elétrica Fácil tem Kit próprio.
+  oferecida no mesmo aparelho, e o espaço que ele ocupa continua na conta do armazenamento. A partir desta
+  versão o Kit vai para três repositórios; o do Elétrica Fácil tem Kit próprio.
   `regras-firestore-feedback.txt` diz que é só uma parte: a regra inteira é o `firestore.rules` do `conta-facil`.
 - **0.9.5 · 08/12/2026** (junção): três sessões publicaram, no mesmo dia, um "0.9.4" diferente (Conta Fácil 1.14.13,
   Elétrica Fácil 5.17.0 e Guitarra Fácil 0.13.0, que também foi para o Estudo Fácil 1.20.4). A 0.9.5 junta as três e é

@@ -1,6 +1,6 @@
 # Anexos do Código do Projeto Fácil
 
-Versão **0.15.3 (rascunho)** · 24/12/2026 · Kit Fácil **0.9.6** (com as peças do Conta Fácil)
+Versão **0.15.4 (rascunho)** · 24/12/2026 · Kit Fácil **0.9.6** (com as peças do Conta Fácil)
 
 Detalhes técnicos do Código do Projeto Fácil (arquivo à parte). Os anexos mudam sem alterar os artigos, desde que não
 os contrariem (Código, Art. 2º, II); se contrariarem, vale o artigo.
@@ -295,14 +295,14 @@ resultado depois de cada publicação (Código, Art. 12).
 ## ANEXO VIII — Segurança
 
 **Regras do Firestore** (`firestore.rules` do repositório `conta-facil`, cópia oficial da regra inteira do projeto
-`conta-facil-2c1f9` desde 24/12/2026). A regra é uma só para todos os apps, inclusive o Elétrica Fácil, que saiu do Projeto
-Fácil e continua a usá-la: `eletrica-facil` e a coleção `orcamento` não saem dela. `comum/regras-firestore-feedback.txt` tem
-só a parte das avaliações; publicá-la sozinha fecharia as outras coleções.
+`conta-facil-2c1f9` desde 24/12/2026). A regra é uma só para todos os apps. O Elétrica Fácil e a coleção
+`orcamento` saíram dela: desde a 8.3.0 ele não usa o Firebase. `comum/regras-firestore-feedback.txt` tem só a parte das
+avaliações; publicá-la sozinha fecharia a coleção `estudo`.
 
 | Coleção | Quem cria | Quem lê | Quem altera ou apaga | Conferências |
 |---|---|---|---|---|
 | `feedback` | qualquer aparelho | ninguém pelos apps (só o console) | ninguém | `hasOnly` dos campos; tipo e tamanho de cada campo, inclusive dentro de `tecnico`; data de envio não futura; id até 40 |
-| `estudo`, `orcamento` | a própria pessoa, com a conta Google (`<coleção>/<uid>`) | a própria pessoa; ninguém lista | a própria pessoa | `hasOnly` e `hasAll` dos campos; tipo de cada campo; até 1 MB; data não futura |
+| `estudo` | a própria pessoa, com a conta Google (`estudo/<uid>`) | a própria pessoa; ninguém lista | a própria pessoa | `hasOnly` e `hasAll` dos campos; tipo de cada campo; até 1 MB; data não futura |
 | qualquer outra | ninguém | ninguém | ninguém | regra final `/{caminho=**}` fechada |
 
 **Limite de quantidade**

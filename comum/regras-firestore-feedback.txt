@@ -1,10 +1,10 @@
-// Kit Fácil 0.9.6 · Código 0.15.3 · regra das AVALIAÇÕES de todos os apps, no Firestore do projeto conta-facil-2c1f9.
+// Kit Fácil 0.9.6 · Código 0.15.4 · regra das AVALIAÇÕES de todos os apps, no Firestore do projeto conta-facil-2c1f9.
 //
 // NÃO publicar este arquivo sozinho: ele só tem a parte das avaliações, e a regra do projeto é uma só para todos os apps.
-// Publicá-lo fecharia as coleções `estudo` e `orcamento`. A regra INTEIRA, cópia oficial desde 24/12/2026, é o
+// Publicá-lo fecharia a coleção `estudo`. A regra INTEIRA, cópia oficial desde 24/12/2026, é o
 // firestore.rules do repositório conta-facil: é ela que se cola em console do Firebase → projeto conta-facil-2c1f9 →
 // Firestore Database → Regras, depois de testar no "Playground de regras" do próprio console (Código, Anexo VIII).
-// O eletrica-facil saiu do Projeto Fácil em 24/12/2026 e continua na lista de apps: o app no ar envia avaliações.
+// O eletrica-facil saiu da lista de apps em 24/12/2026: o Elétrica Fácil não usa mais o Firebase desde a 8.3.0.
 //
 // O que mudou no Código 0.13.1 (27/11/2026): saiu a regra da coleção `mesas`, da comanda ao vivo, que deixou o Conta
 // Fácil na 1.13.0. Sem regra própria, a coleção fica fechada pela regra final, como qualquer outra.
@@ -32,7 +32,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['esquema', 'app', 'versao', 'nota', 'tipo', 'mensagem', 'contato', 'tela', 'categoria', 'gravidade', 'tecnico', 'enviadoEm'])
         && request.resource.data.keys().hasAll(['esquema', 'app', 'versao', 'nota', 'tipo', 'mensagem', 'enviadoEm'])
         && request.resource.data.esquema == 1
-        && request.resource.data.app in ['conta-facil', 'eletrica-facil', 'estudo-facil', 'guitarra-facil']
+        && request.resource.data.app in ['conta-facil', 'estudo-facil', 'guitarra-facil']
         && request.resource.data.versao is string && request.resource.data.versao.size() <= 20
         && request.resource.data.nota is int && request.resource.data.nota >= 0 && request.resource.data.nota <= 5
         && request.resource.data.tipo in ['avaliacao', 'elogio', 'sugestao', 'critica', 'problema']
